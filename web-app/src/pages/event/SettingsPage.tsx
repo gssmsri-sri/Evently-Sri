@@ -1,0 +1,184 @@
+import { useState, type FormEvent } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ROUTES } from '../../app/routes';
+import { VenueSearch } from '../../components/VenueSearch';
+import { useWorkspace } from '../../lib/workspace';
+import { type VenueChoice } from '../../lib/venue';
+import { NotFoundInline } from '../NotFoundPage';
+
+/** S14: event settings. Save writes the changes to the database; only admins can change them. */
+export default function SettingsPage() {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const { eventById, myRole, updateEvent, updateVenue, setInviteLinksActive, deleteEvent } = useWorkspace();
+  const event = eventById(id);
+
+  const [title, setTitle] = useState(event?.title ?? '');
+  const [venue, setVenue] = useState<VenueChoice>({
+    name: event?.venueName ?? '',
+    address: event?.venueAddress ?? '',
+    latitude: event?.latitude ?? null,
+    longitude: event?.longitude ?? null,
+  });
+  // The database has one flag for this: true means coordinators can invite as well as admins.
+  const [coordinatorsCanInvite, setCoordinatorsCanInvite] = useState(event?.coordinatorsCanInvite ?? false);
+  const [linkOn, setLinkOn] = useState(true);
+  const [linkChanged, setLinkChanged] = useState(false);
+  const [newLink, setNewLink] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [cancelNote, setCancelNote] = useState('');
+  const [confirmText, setConfirmText] = useState('');
+  if (!event) return <NotFoundInline />;
+  if (myRole(id) !== 'admin') {
+    return (
+      <section className="card stack">
+        <h2>Only admins can open Settings</h2>
+        <p className="muted">Ask an event admin if you need to change something here.</p>
+      </section>
+    );
+  }
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const errors: string[] = [];
+
+    const eventPatch: { title?: string; coordinatorsCanInvite?: boolean } = {};
+    if (title.trim() && title.trim() !== event.title) eventPatch.title = title.trim();
+    if (coordinatorsCanInvite !== (event.coordinatorsCanInvite ?? false)) eventPatch.coordinatorsCanInvite = coordinatorsCanInvite;
+    if (Object.keys(eventPatch).length > 0) {
+      const err = await updateEvent(id, eventPatch);
+      if (err) errors.push(err);
+    }
+
+    const venueChanged =
+      venue.name !== event.venueName || venue.address !== event.venueAddress ||
+      venue.latitude !== (event.latitude ?? null) || venue.longitude !== (event.longitude ?? null);
+    if (venueChanged && event.functionId) {
+      const err = await updateVenue(event.functionId, { ...venue, name: venue.name.trim(), address: venue.address.trim() });
+      if (err) errors.push(err);
+    }
+
+    if (linkChanged) {
+      const res = await setInviteLinksActive(id, linkOn);
+      if (res.error) errors.push(res.error);
+      if (res.token) setNewLink(`${window.location.origin}/i/${res.token}`);
+      setLinkChanged(false);
+    }
+
+    setBusy(false);
+    setMessage(errors.length ? { kind: 'error', text: errors.join(' ') } : { kind: 'ok', text: 'Saved.' });
+  };
+
+  const cancelEvent = async () => {
+    setBusy(true);
+    setMessage(null);
+    const err = await updateEvent(id, { status: 'cancelled', cancelMessage: cancelNote.trim() || null });
+    setBusy(false);
+    setMessage(err ? { kind: 'error', text: err } : { kind: 'ok', text: 'The event is cancelled. Guests will see the message.' });
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    const err = await deleteEvent(id, confirmText);
+    setBusy(false);
+    if (err) return setMessage({ kind: 'error', text: err });
+    navigate(ROUTES.events);
+  };
+
+  const isCancelled = event.status === 'cancelled';
+
+  return (
+    <div className="stack" style={{ maxWidth: 720 }}>
+      <form className="stack" onSubmit={save}>
+        <section className="card stack" aria-labelledby="basics-h">
+          <h2 id="basics-h">Event details</h2>
+          <label className="field">
+            Name
+            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
+          </label>
+          <VenueSearch value={venue} onChange={setVenue} />
+        </section>
+
+        <section className="card stack" aria-labelledby="perm-h">
+          <h2 id="perm-h">Who can invite people</h2>
+          <label className="field">
+            Invitations
+            <select value={coordinatorsCanInvite ? 'coordinators' : 'admins'} onChange={(e) => setCoordinatorsCanInvite(e.target.value === 'coordinators')}>
+              <option value="coordinators">Coordinators and admins</option>
+              <option value="admins">Only admins</option>
+            </select>
+          </label>
+        </section>
+
+        <section className="card stack" aria-labelledby="link-h">
+          <h2 id="link-h">Invitation link</h2>
+          <label style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', minHeight: '2.75rem' }}>
+            <input
+              type="checkbox"
+              checked={linkOn}
+              onChange={(e) => { setLinkOn(e.target.checked); setLinkChanged(true); }}
+              style={{ width: '1.25rem', height: '1.25rem' }}
+            />
+            Invitation link is active
+          </label>
+          <p className="small muted">
+            Turning this off revokes the shared links, so new people cannot join from them. Existing guests are not affected.
+            Turning it on creates a new link.
+          </p>
+          {newLink && (
+            <p className="small">New link: <a href={newLink}>{newLink}</a></p>
+          )}
+        </section>
+
+        {message && (
+          <p role="status" className={message.kind === 'ok' ? 'chip chip-green' : 'field-error'} style={{ justifySelf: 'start' }}>
+            {message.text}
+          </p>
+        )}
+        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+        </div>
+      </form>
+
+      <section className="card stack" aria-labelledby="danger-h" style={{ borderColor: 'var(--danger, #e03131)' }}>
+        <h2 id="danger-h">Cancel or delete</h2>
+        {isCancelled ? (
+          <p role="status">This event is cancelled.</p>
+        ) : (
+          <>
+            <label className="field">
+              Message for guests (optional)
+              <textarea rows={2} value={cancelNote} onChange={(e) => setCancelNote(e.target.value)} />
+            </label>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ justifySelf: 'start' }}
+              disabled={busy}
+              onClick={() => void cancelEvent()}
+            >
+              Cancel event
+            </button>
+          </>
+        )}
+        <label className="field">
+          Type the event name to delete it
+          <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder={event.title} />
+        </label>
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ justifySelf: 'start', background: '#e03131' }}
+          disabled={busy || confirmText !== event.title}
+          onClick={() => void remove()}
+        >
+          Delete event
+        </button>
+        <p className="small muted">Deleting removes the event for everyone. You can restore it for 30 days after deleting.</p>
+      </section>
+    </div>
+  );
+}

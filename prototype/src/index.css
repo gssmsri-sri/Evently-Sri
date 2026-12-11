@@ -1,0 +1,78 @@
+@import 'tailwindcss';
+
+/* Light theme only: coral-to-pink accent with soft pastel surfaces. */
+@theme {
+  --color-brand: #d6336c;
+  --color-page: #fffafa;
+  --color-card: #ffffff;
+  --color-ink: #211b1f;
+  --color-muted: #675c63;
+  --color-line: #f2e3e7;
+  --color-soft: #fff0f3;
+
+  --color-peach: #ffe9cc;
+  --color-mint: #dff3ee;
+  --color-lavender: #e7ddfd;
+  --color-sky: #d3eefc;
+  --color-rose: #ffdfe8;
+
+  --font-sans: 'Poppins', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-size: 16px;
+}
+
+/* Both ends are dark enough for white text. */
+@utility bg-accent {
+  background-image: linear-gradient(100deg, #d9480f, #d6336c);
+}
+
+@layer base {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-card);
+    color: var(--color-ink);
+    padding: 0.5rem 0.875rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  progress {
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-line);
+  }
+  progress::-webkit-progress-bar {
+    background: var(--color-line);
+  }
+  progress::-webkit-progress-value {
+    background: linear-gradient(90deg, #ff8a65, #ec4899);
+  }
+  progress::-moz-progress-bar {
+    background: #ec4899;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,17 @@
+Create a event planning mobile App.
+Start with a prototype in html and react Js. Prototype will be mobile responsive.
+1. Event planning starts with inviting people from his contacts or sending emails. 
+2. Event creation contains a location map, start date and end date. 
+3. They can send RSVP, and a group will be created with confirmed people, called "Event Group". 
+4. Create a checklist for the tasks required for the event. 
+5. Some of the tasks can be assigned to people who are in the event group. 
+6. Get the communication from the people about the task assigned and its status. 
+7. On the day for the event or during the event, communication between the people can we happen using the group chat created at the time of event creation. 
+8. Group people can share their moments, like photos taken in the event, using the storage created for the event. 
+9. These photos can we later upload to their personal drive or drive space provided by the app. 
+10. After the event is completed, admin can decide to keep the group live or delete the group and chats and photos. 
+ 
+Phase -II 
+1. Our app can create a platform to allow some hotels and event venues to register in our app. 
+2. People like priests, and suppliers like food caterers also can register with us. 
+3. We can show the recommendations based on customer location and preference.

@@ -1,0 +1,174 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ROUTES } from '../../app/routes';
+import { TASK_LABEL, initials, isOverdue, type Priority, type Task } from '../../lib/model';
+import { useSession } from '../../lib/session';
+import { useWorkspace } from '../../lib/workspace';
+import { NotFoundInline } from '../NotFoundPage';
+
+type Filter = 'All' | 'Mine' | 'Overdue' | 'Blocked';
+const FILTERS: Filter[] = ['All', 'Mine', 'Overdue', 'Blocked'];
+
+const match: Record<Filter, (t: Task, me: string) => boolean> = {
+  All: () => true,
+  Mine: (t, me) => t.assigneeIds.includes(me),
+  Overdue: (t) => isOverdue(t),
+  Blocked: (t) => t.status === 'blocked',
+};
+
+/** S09: task list with filters. Overdue sorts first, then due date, then priority. Admins and coordinators can add tasks. */
+export default function TasksPage() {
+  const { id = '' } = useParams();
+  const { user } = useSession();
+  const { eventById, tasksFor, profileById, myRole, createTask } = useWorkspace();
+  const [filter, setFilter] = useState<Filter>('All');
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [priority, setPriority] = useState<Priority>('medium');
+  const [assignees, setAssignees] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const event = eventById(id);
+  if (!event) return <NotFoundInline />;
+
+  const canAdd = myRole(id) === 'admin' || myRole(id) === 'coordinator';
+  // Admins and coordinators see every task so they can assign them; members see their own.
+  const all = canAdd ? tasksFor(id) : tasksFor(id).filter((t) => t.assigneeIds.includes(user!.id));
+  const order = { high: 0, medium: 1, low: 2 } as const;
+  const list = all
+    .filter((t) => match[filter](t, user!.id))
+    .sort((a, b) =>
+      Number(a.status === 'completed') - Number(b.status === 'completed') ||
+      Number(isOverdue(b)) - Number(isOverdue(a)) ||
+      (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') ||
+      order[a.priority] - order[b.priority],
+    );
+  // Only accepted members (and admins) can own tasks; the database rejects anyone else.
+  const people = event.members
+    .filter((m) => m.role === 'admin' || m.rsvp === 'accepted')
+    .map((m) => profileById(m.userId))
+    .filter((p): p is NonNullable<typeof p> => p !== undefined)
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+
+  const toggleAssignee = (userId: string) =>
+    setAssignees((cur) => (cur.includes(userId) ? cur.filter((x) => x !== userId) : [...cur, userId]));
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    const r = await createTask(id, { title, dueDate: dueDate || null, priority, assigneeIds: assignees });
+    setBusy(false);
+    if (r.error) {
+      setError(r.error);
+      return;
+    }
+    setTitle('');
+    setDueDate('');
+    setPriority('medium');
+    setAssignees([]);
+    setAdding(false);
+  };
+
+  return (
+    <div className="stack">
+      <div className="section-title">
+        <h2>Tasks</h2>
+        {canAdd && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ minHeight: '2.25rem' }}
+            aria-expanded={adding}
+            onClick={() => { setAdding((v) => !v); setError(''); }}
+          >
+            {adding ? 'Close' : '+ Add task'}
+          </button>
+        )}
+      </div>
+
+      {canAdd && adding && (
+        <form className="card stack" onSubmit={save} aria-label="New task">
+          <label className="field">
+            Task
+            <input autoFocus required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Confirm cake order" />
+          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: '1rem' }}>
+            <label className="field">
+              Due date
+              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </label>
+            <label className="field">
+              Priority
+              <select value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+          </div>
+          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="small muted" style={{ marginBottom: '0.5rem' }}>Assign to (first person is the owner)</legend>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: '0.25rem 1rem' }}>
+              {people.map((p) => (
+                <label key={p.id} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', minHeight: '2.5rem' }}>
+                  <input type="checkbox" checked={assignees.includes(p.id)} onChange={() => toggleAssignee(p.id)} style={{ width: '1.25rem', height: '1.25rem' }} />
+                  {p.displayName}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {error && <p className="field-error" role="alert">{error}</p>}
+          <button type="submit" className="btn btn-primary" disabled={busy || !title.trim()}>
+            {busy ? 'Saving…' : 'Save task'}
+          </button>
+        </form>
+      )}
+
+      <div role="group" aria-label="Filter tasks" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        {FILTERS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={f === filter}
+            className={`btn ${f === filter ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minHeight: '2.25rem' }}
+            onClick={() => setFilter(f)}
+          >
+            {f} ({all.filter((t) => match[f](t, user!.id)).length})
+          </button>
+        ))}
+      </div>
+
+      {list.length === 0 ? (
+        <div className="card empty"><p>No tasks match this filter.</p></div>
+      ) : (
+        <ul className="grid-2" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+          {list.map((t) => (
+            <li key={t.id}>
+              <Link to={ROUTES.eventTask(id, t.id)} className="card-link card task-row">
+                <span style={{ minWidth: 0 }}>
+                  <strong style={{ display: 'block', textDecoration: t.status === 'completed' ? 'line-through' : undefined }}>{t.title}</strong>
+                  <span className="small muted">
+                    {t.assigneeIds.length ? t.assigneeIds.map((a) => profileById(a)?.displayName.split(' ')[0]).join(', ') : 'Unassigned'}
+                    {t.dueDate && ` · Due ${t.dueDate}`}
+                  </span>
+                  <span className="avatar-row" aria-hidden style={{ marginTop: '0.375rem' }}>
+                    {t.assigneeIds.map((a) => (
+                      <span key={a} className="avatar" style={{ background: 'var(--soft)' }}>{initials(profileById(a)!.displayName)}</span>
+                    ))}
+                  </span>
+                </span>
+                <span style={{ display: 'grid', gap: '0.25rem', justifyItems: 'end' }}>
+                  {isOverdue(t) && <span className="chip chip-red">Overdue</span>}
+                  <span className="chip">{TASK_LABEL[t.status]}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
