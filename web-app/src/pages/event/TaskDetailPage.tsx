@@ -24,6 +24,8 @@ export default function TaskDetailPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   if (!event || !task) return <NotFoundInline />;
+  // Completed tasks are read-only for everyone except admins. Discussion stays open.
+  const locked = task.status === 'completed' && !isAdmin;
 
   const thread = ws.commentsFor(task.id);
   const mine = task.assigneeIds.includes(user!.id);
@@ -91,7 +93,7 @@ export default function TaskDetailPage() {
             <input
               type="checkbox"
               checked={task.hiddenFromGuests}
-              disabled={busy}
+              disabled={busy || locked}
               onChange={(e) => void run(ws.updateTask(task.id, { hiddenFromGuests: e.target.checked }))}
               style={{ width: '1.125rem', height: '1.125rem' }}
             />
@@ -122,7 +124,7 @@ export default function TaskDetailPage() {
           </div>
         )}
 
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+        <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="small muted" style={{ marginBottom: '0.5rem' }}>Status</legend>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(9rem, 1fr))', gap: '0.5rem' }}>
             {STATUSES.map((s) => (
@@ -151,9 +153,7 @@ export default function TaskDetailPage() {
         )}
         {error && <p className="field-error" role="alert">{error}</p>}
 
-        {/* Once a task is completed, only admins can change who it is assigned to. */}
-        {(task.status !== 'completed' || isAdmin) && (
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+        <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="small muted" style={{ marginBottom: '0.5rem' }}>Assigned to</legend>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: '0.25rem 1rem' }}>
             {eventMembers.map((p) => (
@@ -170,8 +170,8 @@ export default function TaskDetailPage() {
             ))}
           </div>
         </fieldset>
-        )}
 
+        <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: '1rem' }}>
           <label className="field">
             Due date
@@ -193,6 +193,7 @@ export default function TaskDetailPage() {
             </select>
           </label>
         </div>
+        </fieldset>
 
         <div className="avatar-row" aria-label="Assignees">
           {task.assigneeIds.map((a) => (
