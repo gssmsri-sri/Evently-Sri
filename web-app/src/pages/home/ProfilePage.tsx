@@ -5,6 +5,7 @@ import { AVATAR_TINTS, initials } from '../../lib/model';
 import { supabase } from '../../lib/supabase';
 import { useSession } from '../../lib/session';
 import { useWorkspace, type NotificationChoices } from '../../lib/workspace';
+import ContactsCard from '../../components/ContactsCard';
 
 const LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -179,6 +180,8 @@ export default function ProfilePage() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </form>
+
+      <ContactsCard />
 
       <section className="card stack" aria-labelledby="data-h">
         <h2 id="data-h">Your data</h2>

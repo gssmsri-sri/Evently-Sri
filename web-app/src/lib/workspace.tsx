@@ -56,6 +56,29 @@ export interface EventPatch {
   cancelMessage?: string | null;
 }
 
+export interface ContactInput {
+  name: string;
+  email: string;
+  phone: string;
+}
+
+/** Builds the database row for a contact, or returns the reason it is not valid. */
+export function contactRow(input: ContactInput): Row | string {
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  const phone = input.phone.replace(/\D/g, '');
+  if (!email && !phone) return 'Add an email or a phone number.';
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Check the email address.';
+  if (phone && !/^[0-9]{8,15}$/.test(phone)) return 'Check the phone number (8 to 15 digits).';
+  return {
+    name: name || null,
+    email: email || null,
+    phone: phone || null,
+    contact_key: email || phone,
+    last_used_at: new Date().toISOString(),
+  };
+}
+
 /** A named set of saved contacts, used to add several people to an invitation at once. */
 export interface ContactGroup {
   id: string;
@@ -127,6 +150,11 @@ export interface Workspace {
   createContactGroup: (name: string) => Promise<{ error?: string }>;
   deleteContactGroup: (groupId: string) => Promise<string | null>;
   setGroupContacts: (groupId: string, contactIds: string[]) => Promise<string | null>;
+  renameContactGroup: (groupId: string, name: string) => Promise<string | null>;
+  /** Saved contacts (private). A contact needs an email or a phone number. */
+  addContact: (input: ContactInput) => Promise<string | null>;
+  updateContact: (contactId: string, input: ContactInput) => Promise<string | null>;
+  deleteContact: (contactId: string) => Promise<string | null>;
   createEvent: (input: NewEvent) => Promise<{ id?: string; error?: string }>;
   /** Saves the display name and language code (for example 'en'). */
   updateProfile: (displayName: string, locale: string) => Promise<string | null>;
@@ -515,6 +543,35 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
 
     setInviteeName: (memberId, name) =>
       run(sb.from('event_members').update({ invited_name: name.trim() || null }).eq('id', memberId)),
+
+    renameContactGroup: async (groupId, name) => {
+      const clean = name.trim();
+      if (!clean) return 'Enter a group name.';
+      const { error } = await sb.from('contact_groups').update({ name: clean }).eq('id', groupId);
+      if (error) return error.code === '23505' ? 'You already have a group with that name.' : error.message;
+      await reload();
+      return null;
+    },
+
+    addContact: async (input) => {
+      const row = contactRow(input);
+      if (typeof row === 'string') return row;
+      const { error } = await sb.from('contacts').insert({ ...row, owner_user_id: me });
+      if (error) return error.code === '23505' ? 'That email or phone is already in your contacts.' : error.message;
+      await reload();
+      return null;
+    },
+
+    updateContact: async (contactId, input) => {
+      const row = contactRow(input);
+      if (typeof row === 'string') return row;
+      const { error } = await sb.from('contacts').update(row).eq('id', contactId);
+      if (error) return error.code === '23505' ? 'That email or phone is already in your contacts.' : error.message;
+      await reload();
+      return null;
+    },
+
+    deleteContact: (contactId) => run(sb.from('contacts').delete().eq('id', contactId)),
 
     createContactGroup: async (name) => {
       const clean = name.trim();
