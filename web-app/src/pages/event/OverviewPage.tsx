@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { AVATAR_TINTS, daysUntil, formatWhen, initials, isOverdue, memberCount, TINT, type Rsvp } from '../../lib/model';
+import { AVATAR_TINTS, byName, daysUntil, formatWhen, initials, isOverdue, memberCount, TINT, type Rsvp } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
 import { downloadIcs } from '../../lib/calendar';
 import { NotFoundInline } from '../NotFoundPage';
@@ -117,7 +117,10 @@ export default function OverviewPage() {
             <strong>{memberCount(event, 'declined')}</strong> declined
           </p>
           <div className="avatar-row" aria-hidden>
-            {event.members.filter((m) => m.rsvp === 'accepted').map((m, i) => (
+            {event.members
+              .filter((m) => m.rsvp === 'accepted')
+              .sort((a, b) => byName(profileById(a.userId)?.displayName ?? '', profileById(b.userId)?.displayName ?? ''))
+              .map((m, i) => (
               <span key={m.userId} className="avatar" style={{ background: AVATAR_TINTS[i % AVATAR_TINTS.length] }}>
                 {initials(profileById(m.userId)?.displayName ?? '?')}
               </span>

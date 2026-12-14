@@ -10,7 +10,7 @@ import { NotFoundInline } from '../NotFoundPage';
 export default function ChatPage() {
   const { id = '' } = useParams();
   const { user } = useSession();
-  const { eventById, messagesFor, profileById, postMessage } = useWorkspace();
+  const { eventById, messagesFor, profileById, postMessage, myRole, canSeeAttendees } = useWorkspace();
   const event = eventById(id);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -19,9 +19,11 @@ export default function ChatPage() {
   const endRef = useRef<HTMLDivElement>(null);
 
   const list = event ? messagesFor(id) : [];
+  // @ suggestions follow the guest-list rule: everyone for organisers, organisers only when the list is hidden.
+  const seeEveryone = myRole(id) === 'admin' || myRole(id) === 'coordinator' || canSeeAttendees(id);
   const candidates: Mentionable[] = event
     ? event.members
-        .filter((m) => m.userId !== user!.id)
+        .filter((m) => m.userId !== user!.id && (seeEveryone || m.role === 'admin'))
         .map((m) => ({ userId: m.userId, name: profileById(m.userId)?.displayName ?? '' }))
         .filter((c) => c.name)
     : [];

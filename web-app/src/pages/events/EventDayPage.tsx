@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { AVATAR_TINTS, daysUntil, formatWhen, initials, isOverdue, memberCount, today } from '../../lib/model';
+import { AVATAR_TINTS, byName, daysUntil, formatWhen, initials, isOverdue, memberCount, today } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
 
@@ -16,7 +16,9 @@ export default function EventDayPage() {
   const eventTasks = tasksFor(id);
   const urgent = eventTasks.filter((t) => t.status !== 'completed' && (isOverdue(t) || t.dueDate === today() || t.status === 'blocked'));
   const items = schedule.filter((s) => s.eventId === id);
-  const coordinators = event.members.filter((m) => m.role !== 'member');
+  const coordinators = event.members
+    .filter((m) => m.role !== 'member')
+    .sort((a, b) => byName(profileById(a.userId)?.displayName ?? '', profileById(b.userId)?.displayName ?? ''));
   const headcount = memberCount(event, 'accepted');
   const days = daysUntil(event.startsAt);
 

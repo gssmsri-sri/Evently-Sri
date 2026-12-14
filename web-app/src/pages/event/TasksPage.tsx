@@ -34,7 +34,8 @@ export default function TasksPage() {
 
   const canAdd = myRole(id) === 'admin' || myRole(id) === 'coordinator';
   // Admins and coordinators see every task so they can assign them; members see their own.
-  const all = canAdd ? tasksFor(id) : tasksFor(id).filter((t) => t.assigneeIds.includes(user!.id));
+  // Every member sees every task; the database hides the ones an organiser has hidden from guests.
+  const all = tasksFor(id);
   const order = { high: 0, medium: 1, low: 2 } as const;
   const list = all
     .filter((t) => match[filter](t, user!.id))
@@ -163,6 +164,7 @@ export default function TasksPage() {
                 </span>
                 <span style={{ display: 'grid', gap: '0.25rem', justifyItems: 'end' }}>
                   {isOverdue(t) && <span className="chip chip-red">Overdue</span>}
+                  {canAdd && t.hiddenFromGuests && <span className="chip chip-soft">Hidden from guests</span>}
                   <span className="chip">{TASK_LABEL[t.status]}</span>
                 </span>
               </Link>

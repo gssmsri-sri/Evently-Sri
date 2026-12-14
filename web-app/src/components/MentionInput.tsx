@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
+import { byName } from '../lib/model';
 
 export interface Mentionable {
   userId: string;
@@ -38,7 +39,10 @@ export function MentionInput({
   const match = TRIGGER.exec(value);
   const query = match ? match[1].toLowerCase() : '';
   const suggestions = match
-    ? candidates.filter((c) => c.name.toLowerCase().includes(query)).slice(0, 5)
+    ? candidates
+        .filter((c) => c.name.toLowerCase().includes(query))
+        .sort((a, b) => byName(a.name, b.name))
+        .slice(0, 5)
     : [];
   const open = suggestions.length > 0 && !dismissed;
   const index = Math.min(active, Math.max(suggestions.length - 1, 0));

@@ -22,7 +22,10 @@ export interface Member {
   rsvp: Rsvp;
 }
 
-/** A guest who has no account yet. They were invited by email or phone. */
+/** Alphabetical order for names, ignoring case and accents. Use it for every list of people. */
+export const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+
+/** A guest who has no account yet. Shown by name only; `name` is '' until an admin adds one. */
 export interface Invitee {
   memberId: string;
   name: string;
@@ -61,6 +64,7 @@ export interface Task {
   dueDate?: string; // YYYY-MM-DD
   blockedReason?: string; // set while status is blocked
   assigneeIds: string[];
+  hiddenFromGuests: boolean; // organisers only: guests without the task cannot see it
 }
 
 export interface Message {

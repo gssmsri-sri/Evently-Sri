@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { TASK_LABEL, initials, isOverdue, type Priority, type Profile, type TaskStatus } from '../../lib/model';
+import { TASK_LABEL, byName, initials, isOverdue, type Priority, type Profile, type TaskStatus } from '../../lib/model';
 import { useSession } from '../../lib/session';
 import { useWorkspace } from '../../lib/workspace';
 import { MentionInput, mentionedUserIds, type Mentionable } from '../../components/MentionInput';
@@ -23,8 +23,6 @@ export default function TaskDetailPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   if (!event || !task) return <NotFoundInline />;
-  // Admins and coordinators can open any task; members only the ones assigned to them.
-  if (!canManage && !task.assigneeIds.includes(user!.id)) return <NotFoundInline />;
 
   const thread = ws.commentsFor(task.id);
   const mine = task.assigneeIds.includes(user!.id);
@@ -32,10 +30,13 @@ export default function TaskDetailPage() {
   const eventMembers = event.members
     .filter((m) => m.role === 'admin' || m.rsvp === 'accepted')
     .map((m) => ws.profileById(m.userId))
-    .filter((p): p is Profile => p !== undefined);
+    .filter((p): p is Profile => p !== undefined)
+    .sort((a, b) => byName(a.displayName, b.displayName));
 
+  // Names in @ suggestions follow the guest-list rule: everyone for organisers, organisers only when the list is hidden.
+  const seeEveryone = canManage || ws.canSeeAttendees(id);
   const mentionCandidates: Mentionable[] = event.members
-    .filter((m) => m.userId !== user!.id)
+    .filter((m) => m.userId !== user!.id && (seeEveryone || m.role === 'admin'))
     .map((m) => ({ userId: m.userId, name: ws.profileById(m.userId)?.displayName ?? '' }))
     .filter((c) => c.name);
 
@@ -83,6 +84,19 @@ export default function TaskDetailPage() {
           <h1 style={{ fontSize: '1.375rem' }}>{task.title}</h1>
           {isOverdue(task) && <span className="chip chip-red">Overdue</span>}
         </div>
+
+        {canManage && (
+          <label style={{ display: 'flex', gap: '0.625rem', alignItems: 'center', minHeight: '2.25rem' }}>
+            <input
+              type="checkbox"
+              checked={task.hiddenFromGuests}
+              disabled={busy}
+              onChange={(e) => void run(ws.updateTask(task.id, { hiddenFromGuests: e.target.checked }))}
+              style={{ width: '1.125rem', height: '1.125rem' }}
+            />
+            Hide this task from guests (organisers and assignees still see it)
+          </label>
+        )}
 
         {task.status === 'blocked' && task.blockedReason && (
           <div role="status" className="card" style={{ background: 'var(--soft)', boxShadow: 'none' }}>

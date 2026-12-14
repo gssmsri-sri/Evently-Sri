@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { AVATAR_TINTS, initials, type MemberRole, type Rsvp } from '../../lib/model';
+import { AVATAR_TINTS, byName, initials, type MemberRole, type Rsvp } from '../../lib/model';
 import { useSession } from '../../lib/session';
 import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
@@ -27,13 +27,48 @@ interface Row {
   role: MemberRole;
   rsvp: Rsvp;
   userId?: string; // only for people with an account
+  invitee?: boolean; // guest without an account
+  named?: boolean; // invitees: whether an admin or the inviter has given a name
+}
+
+/** Admins can add or change the name of a guest who has no account. */
+function InviteeName({ memberId, name, save }: { memberId: string; name: string; save: (memberId: string, name: string) => Promise<string | null> }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (!editing) {
+    return (
+      <button type="button" className="btn btn-secondary" style={{ minHeight: '2rem' }} onClick={() => { setValue(name); setEditing(true); }}>
+        {name ? 'Edit name' : 'Add name'}
+      </button>
+    );
+  }
+  const submit = async () => {
+    setBusy(true);
+    const err = await save(memberId, value);
+    setBusy(false);
+    if (err) return setError(err);
+    setEditing(false);
+  };
+  return (
+    <form
+      onSubmit={(e) => { e.preventDefault(); void submit(); }}
+      style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', width: '100%' }}
+    >
+      <input aria-label="Guest name" autoFocus value={value} maxLength={80} onChange={(e) => setValue(e.target.value)} style={{ flex: 1, minWidth: '10rem' }} />
+      <button type="submit" className="btn btn-primary" style={{ minHeight: '2.25rem' }} disabled={busy}>Save</button>
+      <button type="button" className="btn btn-secondary" style={{ minHeight: '2.25rem' }} onClick={() => setEditing(false)}>Cancel</button>
+      {error && <p className="field-error" role="alert" style={{ width: '100%' }}>{error}</p>}
+    </form>
+  );
 }
 
 /** S08: guest list grouped by reply, with role badges and a reminder button. */
 export default function PeoplePage() {
   const { id = '' } = useParams();
   const { user } = useSession();
-  const { eventById, profileById, myRole, setMemberRole, setShowAttendees, remindMember, canSeeAttendees: seeAttendees } = useWorkspace();
+  const { eventById, profileById, myRole, setMemberRole, setShowAttendees, remindMember, setInviteeName, canSeeAttendees: seeAttendees } = useWorkspace();
   const event = eventById(id);
   const [reminder, setReminder] = useState<Record<string, string>>({});
   const [roleError, setRoleError] = useState('');
@@ -54,8 +89,9 @@ export default function PeoplePage() {
       rsvp: m.rsvp,
       userId: m.userId,
     })),
-    ...event.invitees.map((i) => ({ key: i.memberId, name: i.name, role: i.role, rsvp: i.rsvp })),
-  ];
+    ...event.invitees.map((i) => ({ key: i.memberId, name: i.name || 'Guest', role: i.role, rsvp: i.rsvp, invitee: true, named: i.name !== '' })),
+  ]; // names only; unnamed guests show as "Guest" until an admin adds a name
+  rows.sort((a, b) => byName(a.name, b.name));
 
   const toggleShow = async () => {
     setRoleBusy(true);
@@ -97,7 +133,25 @@ export default function PeoplePage() {
           </button>
         </section>
       )}
-      {!canSeeAttendees && <p className="card small muted">The organisers have hidden the guest list. Admins and coordinators can see who is coming.</p>}
+      {!canSeeAttendees && (
+        <>
+          <p className="card small muted">The organisers have hidden the guest list. You can see the organisers and yourself.</p>
+          <section className="card stack" aria-label="Organisers and you">
+            <h3>Organisers and you</h3>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.5rem' }}>
+              {rows.filter((r) => r.role === 'admin' || r.userId === user!.id).map((m) => (
+                <li key={m.key} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <span className="avatar" style={{ background: AVATAR_TINTS[0], margin: 0 }} aria-hidden>{initials(m.name)}</span>
+                  <span>
+                    {m.name}
+                    {m.role !== 'member' && <span className="chip chip-soft" style={{ marginLeft: '0.5rem', background: 'var(--soft)' }}>{m.role}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
 
       {canSeeAttendees && GROUPS.map((group) => {
         const list = rows.filter((r) => r.rsvp === group.rsvp);
@@ -119,6 +173,9 @@ export default function PeoplePage() {
                       {m.role !== 'member' && <span className="chip chip-soft" style={{ marginLeft: '0.5rem', background: 'var(--soft)' }}>{m.role}</span>}
                       {!m.userId && <span className="small muted" style={{ marginLeft: '0.5rem' }}>invited, no account yet</span>}
                     </span>
+                    {m.invitee && isAdmin && (
+                      <InviteeName memberId={m.key} name={m.named ? m.name : ''} save={setInviteeName} />
+                    )}
                     {m.userId && isAdmin && m.rsvp === 'accepted' && m.role !== 'admin' && (
                       <button
                         type="button"

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import {
-  AVATAR_TINTS, TASK_LABEL, TINT, daysUntil, formatWhen, initials, isOverdue,
+  AVATAR_TINTS, TASK_LABEL, TINT, byName, daysUntil, formatWhen, initials, isOverdue,
   memberCount, type EventItem,
 } from '../../lib/model';
 import { useSession } from '../../lib/session';
@@ -20,7 +20,10 @@ function NextEvent({ event }: { event: EventItem }) {
       <p className="muted">{formatWhen(event.startsAt)} · {event.venueName}</p>
       <div className="task-row">
         <span className="avatar-row" aria-hidden>
-          {seeGuests && event.members.filter((m) => m.rsvp === 'accepted').slice(0, 4).map((m, i) => {
+          {seeGuests && event.members
+            .filter((m) => m.rsvp === 'accepted')
+            .sort((a, b) => byName(profileById(a.userId)?.displayName ?? '', profileById(b.userId)?.displayName ?? ''))
+            .slice(0, 4).map((m, i) => {
             const p = profileById(m.userId)!;
             return (
               <span key={m.userId} className="avatar" style={{ background: AVATAR_TINTS[i] }}>{initials(p.displayName)}</span>
@@ -36,7 +39,10 @@ function NextEvent({ event }: { event: EventItem }) {
 export default function HomePage() {
   const { user } = useSession();
   const { events, tasks, notices } = useWorkspace();
-  const upcoming = events.filter((e) => e.status === 'active').sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  // Only events that have not started yet; past events never count as the next one.
+  const upcoming = events
+    .filter((e) => e.status === 'active' && daysUntil(e.startsAt) >= 0)
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const next = upcoming[0];
   const mine = tasks.filter((t) => t.assigneeIds.includes(user!.id) && t.status !== 'completed');
   const invitations = upcoming.filter((e) => e.members.find((m) => m.userId === user!.id)?.rsvp === 'pending');

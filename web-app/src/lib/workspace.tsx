@@ -99,7 +99,7 @@ export interface Workspace {
   /** The signed-in user's member id in this event, if they are a member. */
   myMemberId: (eventId: string) => string | undefined;
   /** Each action returns an error message, or null on success. */
-  updateTask: (taskId: string, patch: { status?: TaskStatus; priority?: Priority; dueDate?: string | null; blockedReason?: string | null }) => Promise<string | null>;
+  updateTask: (taskId: string, patch: { status?: TaskStatus; priority?: Priority; dueDate?: string | null; blockedReason?: string | null; hiddenFromGuests?: boolean }) => Promise<string | null>;
   setTaskAssignees: (eventId: string, taskId: string, userIds: string[]) => Promise<string | null>;
   /** Admins only (enforced by the database). Coordinators must have said yes. */
   setMemberRole: (eventId: string, userId: string, role: 'coordinator' | 'member') => Promise<string | null>;
@@ -122,6 +122,8 @@ export interface Workspace {
   /** Saved contacts not yet invited to this event. */
   contactsFor: (eventId: string) => Contact[];
   /** Contact groups: create, delete, and set which contacts a group holds. */
+  /** Admins only (enforced by the database). Saves the name of a guest who has no account; empty clears it. */
+  setInviteeName: (memberId: string, name: string) => Promise<string | null>;
   createContactGroup: (name: string) => Promise<{ error?: string }>;
   deleteContactGroup: (groupId: string) => Promise<string | null>;
   setGroupContacts: (groupId: string, contactIds: string[]) => Promise<string | null>;
@@ -191,7 +193,7 @@ async function loadData(): Promise<Data> {
       'id,title,type,status,created_by,show_attendees,coordinators_can_invite,storage_used_bytes,storage_quota_bytes,event_functions(id,title,starts_at,ends_at,venue_name,address,latitude,longitude,position),' +
       'event_members(id,user_id,role,left_at,invited_name),rsvps(member_id,function_id,status)',
     ).is('deleted_at', null),
-    sb.from('tasks').select('id,event_id,title,status,priority,due_date,owner_member_id,blocked_reason,deleted_at').is('deleted_at', null),
+    sb.from('tasks').select('id,event_id,title,status,priority,due_date,owner_member_id,blocked_reason,deleted_at,hidden_from_guests').is('deleted_at', null),
     sb.from('task_helpers').select('task_id,member_id'),
     sb.from('messages').select('id,event_id,author_member_id,body,created_at,removed_at').is('removed_at', null).order('created_at'),
     sb.from('task_comments').select('id,event_id,task_id,author_member_id,body,created_at').order('created_at'),
@@ -200,7 +202,7 @@ async function loadData(): Promise<Data> {
     sb.from('schedule_items').select('id,event_id,starts_at,title').order('starts_at'),
     sb.from('notifications').select('id,event_id,type,data,link,read_at,created_at').order('created_at', { ascending: false }),
     sb.from('contacts').select('id,contact_key,name,email,phone').order('last_used_at', { ascending: false }),
-    sb.from('invitations').select('event_id,member_id,email,phone'),
+    sb.from('invitations').select('event_id,email,phone'),
     sb.from('contact_groups').select('id,name,contact_group_members(contact_id)').order('name'),
   ]);
   for (const q of [profilesQ, eventsQ, tasksQ, helpersQ, messagesQ, commentsQ, mediaQ, filesQ, scheduleQ, notifQ, contactsQ, invitesQ, groupsQ]) fail(q.error);
@@ -210,10 +212,6 @@ async function loadData(): Promise<Data> {
   }));
   const invitedKeys = new Set<string>(
     (invitesQ.data as Row[]).map((i) => `${i.event_id}|${i.email ?? String(i.phone ?? '').replace(/\D/g, '')}`),
-  );
-  // Guests without an account are shown by their email or phone when they have no name.
-  const inviteLabel = new Map<string, string>(
-    (invitesQ.data as Row[]).map((i) => [i.member_id as string, (i.email ?? i.phone ?? '') as string]),
   );
   const contactGroups: ContactGroup[] = (groupsQ.data as Row[]).map((g) => ({
     id: g.id,
@@ -272,7 +270,7 @@ async function loadData(): Promise<Data> {
         .filter((m: Row) => !m.user_id && !m.left_at)
         .map((m: Row) => ({
           memberId: m.id as string,
-          name: (m.invited_name as string | null) || inviteLabel.get(m.id) || 'Guest',
+          name: (m.invited_name as string | null) ?? '',
           role: (m.role === 'guest' ? 'member' : m.role) as MemberRole,
           rsvp: rsvpFor(m.id) ?? 'pending',
         })),
@@ -292,6 +290,7 @@ async function loadData(): Promise<Data> {
     dueDate: t.due_date ?? undefined,
     blockedReason: t.blocked_reason ?? undefined,
     assigneeIds: [userOf(t.owner_member_id), ...(helpers.get(t.id) ?? [])].filter(Boolean),
+    hiddenFromGuests: t.hidden_from_guests === true,
   }));
 
   const messages: Message[] = (messagesQ.data as Row[]).map((m) => ({
@@ -385,6 +384,7 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
       if (patch.priority !== undefined) row.priority = patch.priority;
       if (patch.dueDate !== undefined) row.due_date = patch.dueDate;
       if (patch.blockedReason !== undefined) row.blocked_reason = patch.blockedReason;
+      if (patch.hiddenFromGuests !== undefined) row.hidden_from_guests = patch.hiddenFromGuests;
       return run(sb.from('tasks').update(row).eq('id', taskId));
     },
 
@@ -512,6 +512,9 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
     contactsFor: (eventId) => d.contacts
       .filter((c) => !d.invitedKeys.has(`${eventId}|${c.contactKey}`))
       .sort((a, b) => (a.name ?? a.email ?? a.phone ?? '').localeCompare(b.name ?? b.email ?? b.phone ?? '', undefined, { sensitivity: 'base' })),
+
+    setInviteeName: (memberId, name) =>
+      run(sb.from('event_members').update({ invited_name: name.trim() || null }).eq('id', memberId)),
 
     createContactGroup: async (name) => {
       const clean = name.trim();

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { byName } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
 
@@ -158,7 +159,7 @@ export default function InvitePage() {
             </summary>
             <div className="stack" style={{ gap: '0.375rem', marginTop: '0.5rem' }}>
               {contacts.length === 0 && <p className="small muted">Invite someone first. They are saved as contacts.</p>}
-              {contacts.map((c) => (
+              {[...contacts].sort((a, b) => byName(a.name ?? a.email ?? a.phone ?? '', b.name ?? b.email ?? b.phone ?? '')).map((c) => (
                 <label key={c.id} style={{ display: 'flex', gap: '0.625rem', alignItems: 'center', minHeight: '2rem' }}>
                   <input
                     type="checkbox"
