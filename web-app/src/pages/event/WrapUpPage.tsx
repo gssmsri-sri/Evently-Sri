@@ -22,7 +22,7 @@ export default function WrapUpPage() {
   if (myRole(id) !== 'admin') {
     return (
       <section className="card stack">
-        <h2>Only admins can wrap up an event</h2>
+        <h2>Only admins can open the event summary</h2>
         <p className="muted">Ask an event admin to close or archive this event.</p>
       </section>
     );

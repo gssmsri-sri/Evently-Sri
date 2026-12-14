@@ -56,6 +56,13 @@ export interface EventPatch {
   cancelMessage?: string | null;
 }
 
+/** A named set of saved contacts, used to add several people to an invitation at once. */
+export interface ContactGroup {
+  id: string;
+  name: string;
+  contactIds: string[]; // ids from Contact.id
+}
+
 export interface NewEvent {
   title: string;
   type: EventType;
@@ -72,6 +79,10 @@ export interface NewEvent {
 
 export interface Workspace {
   profiles: Profile[];
+  /** The signed-in user's saved contacts (private). */
+  contacts: Contact[];
+  /** The signed-in user's contact groups. */
+  contactGroups: ContactGroup[];
   events: EventItem[];
   tasks: Task[];
   messages: Message[];
@@ -110,6 +121,10 @@ export interface Workspace {
   invitePerson: (eventId: string, email: string | null, phone: string | null, name?: string | null) => Promise<{ link?: string; error?: string }>;
   /** Saved contacts not yet invited to this event. */
   contactsFor: (eventId: string) => Contact[];
+  /** Contact groups: create, delete, and set which contacts a group holds. */
+  createContactGroup: (name: string) => Promise<{ error?: string }>;
+  deleteContactGroup: (groupId: string) => Promise<string | null>;
+  setGroupContacts: (groupId: string, contactIds: string[]) => Promise<string | null>;
   createEvent: (input: NewEvent) => Promise<{ id?: string; error?: string }>;
   /** Saves the display name and language code (for example 'en'). */
   updateProfile: (displayName: string, locale: string) => Promise<string | null>;
@@ -152,6 +167,8 @@ interface Data {
   contacts: Contact[];
   /** `${eventId}|${contactKey}` for every invitation the signed-in user can see (admins only). */
   invitedKeys: Set<string>;
+  /** The signed-in user's contact groups (private, like contacts). */
+  contactGroups: ContactGroup[];
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -168,7 +185,7 @@ function formatBytes(n: number): string {
 
 async function loadData(): Promise<Data> {
   const sb = supabase!;
-  const [profilesQ, eventsQ, tasksQ, helpersQ, messagesQ, commentsQ, mediaQ, filesQ, scheduleQ, notifQ, contactsQ, invitesQ] = await Promise.all([
+  const [profilesQ, eventsQ, tasksQ, helpersQ, messagesQ, commentsQ, mediaQ, filesQ, scheduleQ, notifQ, contactsQ, invitesQ, groupsQ] = await Promise.all([
     sb.from('profiles').select('id,display_name'),
     sb.from('events').select(
       'id,title,type,status,created_by,show_attendees,coordinators_can_invite,storage_used_bytes,storage_quota_bytes,event_functions(id,title,starts_at,ends_at,venue_name,address,latitude,longitude,position),' +
@@ -183,9 +200,10 @@ async function loadData(): Promise<Data> {
     sb.from('schedule_items').select('id,event_id,starts_at,title').order('starts_at'),
     sb.from('notifications').select('id,event_id,type,data,link,read_at,created_at').order('created_at', { ascending: false }),
     sb.from('contacts').select('id,contact_key,name,email,phone').order('last_used_at', { ascending: false }),
-    sb.from('invitations').select('event_id,email,phone'),
+    sb.from('invitations').select('event_id,member_id,email,phone'),
+    sb.from('contact_groups').select('id,name,contact_group_members(contact_id)').order('name'),
   ]);
-  for (const q of [profilesQ, eventsQ, tasksQ, helpersQ, messagesQ, commentsQ, mediaQ, filesQ, scheduleQ, notifQ, contactsQ, invitesQ]) fail(q.error);
+  for (const q of [profilesQ, eventsQ, tasksQ, helpersQ, messagesQ, commentsQ, mediaQ, filesQ, scheduleQ, notifQ, contactsQ, invitesQ, groupsQ]) fail(q.error);
 
   const contacts: Contact[] = (contactsQ.data as Row[]).map((c) => ({
     id: c.id, contactKey: c.contact_key, name: c.name ?? undefined, email: c.email ?? undefined, phone: c.phone ?? undefined,
@@ -193,6 +211,15 @@ async function loadData(): Promise<Data> {
   const invitedKeys = new Set<string>(
     (invitesQ.data as Row[]).map((i) => `${i.event_id}|${i.email ?? String(i.phone ?? '').replace(/\D/g, '')}`),
   );
+  // Guests without an account are shown by their email or phone when they have no name.
+  const inviteLabel = new Map<string, string>(
+    (invitesQ.data as Row[]).map((i) => [i.member_id as string, (i.email ?? i.phone ?? '') as string]),
+  );
+  const contactGroups: ContactGroup[] = (groupsQ.data as Row[]).map((g) => ({
+    id: g.id,
+    name: g.name,
+    contactIds: (g.contact_group_members ?? []).map((m: Row) => m.contact_id as string),
+  }));
 
   const profiles: Profile[] = (profilesQ.data as Row[]).map((p) => ({ id: p.id, displayName: p.display_name, contact: '' }));
 
@@ -245,7 +272,7 @@ async function loadData(): Promise<Data> {
         .filter((m: Row) => !m.user_id && !m.left_at)
         .map((m: Row) => ({
           memberId: m.id as string,
-          name: (m.invited_name as string | null) ?? 'Guest',
+          name: (m.invited_name as string | null) || inviteLabel.get(m.id) || 'Guest',
           role: (m.role === 'guest' ? 'member' : m.role) as MemberRole,
           rsvp: rsvpFor(m.id) ?? 'pending',
         })),
@@ -318,7 +345,7 @@ async function loadData(): Promise<Data> {
     day: String(n.created_at).slice(0, 10),
   }));
 
-  return { profiles, events, tasks, messages, notices, photos, files, schedule, comments, memberIds, memberUser, contacts, invitedKeys };
+  return { profiles, events, tasks, messages, notices, photos, files, schedule, comments, memberIds, memberUser, contacts, invitedKeys, contactGroups };
 }
 
 function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Workspace {
@@ -335,6 +362,8 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
 
   return {
     profiles: d.profiles,
+    contacts: d.contacts,
+    contactGroups: d.contactGroups,
     events: d.events,
     tasks: d.tasks,
     messages: d.messages,
@@ -483,6 +512,31 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
     contactsFor: (eventId) => d.contacts
       .filter((c) => !d.invitedKeys.has(`${eventId}|${c.contactKey}`))
       .sort((a, b) => (a.name ?? a.email ?? a.phone ?? '').localeCompare(b.name ?? b.email ?? b.phone ?? '', undefined, { sensitivity: 'base' })),
+
+    createContactGroup: async (name) => {
+      const clean = name.trim();
+      if (!clean) return { error: 'Enter a group name.' };
+      const { error } = await sb.from('contact_groups').insert({ owner_user_id: me, name: clean });
+      if (error) return { error: error.code === '23505' ? 'You already have a group with that name.' : error.message };
+      await reload();
+      return {};
+    },
+
+    deleteContactGroup: (groupId) => run(sb.from('contact_groups').delete().eq('id', groupId)),
+
+    setGroupContacts: async (groupId, contactIds) => {
+      // Replace the whole membership: remove the old rows, then insert the chosen contacts.
+      const removed = await sb.from('contact_group_members').delete().eq('group_id', groupId);
+      if (removed.error) return removed.error.message;
+      if (contactIds.length > 0) {
+        const added = await sb.from('contact_group_members').insert(
+          contactIds.map((contact_id) => ({ group_id: groupId, contact_id, owner_user_id: me })),
+        );
+        if (added.error) return added.error.message;
+      }
+      await reload();
+      return null;
+    },
 
     updateEvent: (eventId, patch) => {
       const row: Row = {};

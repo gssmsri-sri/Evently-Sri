@@ -16,7 +16,9 @@ const parseInvitee = (raw: string) => {
 /** S05: invite people by email. Only the event's admin (creator) can invite. */
 export default function InvitePage() {
   const { id = '' } = useParams();
-  const { eventById, myRole, invitePerson, contactsFor } = useWorkspace();
+  const { eventById, myRole, invitePerson, contactsFor, contactGroups, createContactGroup, deleteContactGroup, setGroupContacts, contacts } = useWorkspace();
+  const [groupName, setGroupName] = useState('');
+  const [groupError, setGroupError] = useState('');
   const event = eventById(id);
   const [emails, setEmails] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,6 +41,18 @@ export default function InvitePage() {
 
   // Saved contacts that are not invited to this event yet.
   const available = contactsFor(id);
+
+  // Groups only offer people who are not invited yet, so adding a group never repeats an invitation.
+  const availableIds = new Set(available.map((c) => c.id));
+  const addGroupToPicked = (contactIds: string[]) =>
+    setPicked((p) => [...new Set([...p, ...contactIds.filter((id) => availableIds.has(id))])]);
+
+  const onCreateGroup = async () => {
+    const r = await createContactGroup(groupName);
+    if (r.error) return setGroupError(r.error);
+    setGroupError('');
+    setGroupName('');
+  };
 
   const sendPicked = async () => {
     setBusy(true);
@@ -80,14 +94,35 @@ export default function InvitePage() {
 
       <section className="card stack" aria-labelledby="contacts-h">
         <h2 id="contacts-h">Your contacts</h2>
+        {contactGroups.length > 0 && (
+          <div className="stack" style={{ gap: '0.375rem' }}>
+            <span className="small muted">Add a whole group:</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.375rem' }}>
+              {contactGroups.map((g) => {
+                const count = g.contactIds.filter((id) => availableIds.has(id)).length;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    className="chip chip-soft tint-sky"
+                    disabled={count === 0}
+                    onClick={() => addGroupToPicked(g.contactIds)}
+                  >
+                    + {g.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {available.length === 0 && <p className="muted">People you invite are saved here for next time.</p>}
         {available.map((c) => (
-          <label key={c.id} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', minHeight: '2.5rem' }}>
+          <label key={c.id} style={{ display: 'flex', gap: '0.625rem', alignItems: 'center', minHeight: '2.25rem' }}>
             <input
               type="checkbox"
               checked={picked.includes(c.id)}
               onChange={(e) => setPicked((p) => (e.target.checked ? [...p, c.id] : p.filter((x) => x !== c.id)))}
-              style={{ width: '1.25rem', height: '1.25rem' }}
+              style={{ width: '1.125rem', height: '1.125rem' }}
             />
             <span style={{ overflowWrap: 'anywhere' }}>{c.name ? `${c.name} · ` : ''}{c.email ?? c.phone}</span>
           </label>
@@ -99,9 +134,64 @@ export default function InvitePage() {
         )}
       </section>
 
+      <section className="card stack" aria-labelledby="groups-h">
+        <h2 id="groups-h">Groups</h2>
+        <p className="small muted">Put contacts in groups such as Family or Office. Then add a whole group to an invitation in one click.</p>
+        <form className="stack" style={{ gap: '0.375rem' }} onSubmit={(e) => { e.preventDefault(); void onCreateGroup(); }}>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <input
+              aria-label="New group name"
+              placeholder="Group name"
+              value={groupName}
+              maxLength={60}
+              onChange={(e) => setGroupName(e.target.value)}
+            />
+            <button type="submit" className="btn btn-secondary" disabled={!groupName.trim()}>Add group</button>
+          </div>
+          {groupError && <p className="field-error" role="alert">{groupError}</p>}
+        </form>
+        {contactGroups.length === 0 && <p className="muted">No groups yet.</p>}
+        {contactGroups.map((g) => (
+          <details key={g.id} style={{ borderTop: '1px solid var(--line)', paddingTop: '0.5rem' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+              {g.name} <span className="small muted">· {g.contactIds.length} {g.contactIds.length === 1 ? 'person' : 'people'}</span>
+            </summary>
+            <div className="stack" style={{ gap: '0.375rem', marginTop: '0.5rem' }}>
+              {contacts.length === 0 && <p className="small muted">Invite someone first. They are saved as contacts.</p>}
+              {contacts.map((c) => (
+                <label key={c.id} style={{ display: 'flex', gap: '0.625rem', alignItems: 'center', minHeight: '2rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={g.contactIds.includes(c.id)}
+                    onChange={(e) => {
+                      const next = e.target.checked
+                        ? [...g.contactIds, c.id]
+                        : g.contactIds.filter((x) => x !== c.id);
+                      void setGroupContacts(g.id, next);
+                    }}
+                    style={{ width: '1.125rem', height: '1.125rem' }}
+                  />
+                  <span style={{ overflowWrap: 'anywhere' }}>{c.name ? `${c.name} · ` : ''}{c.email ?? c.phone}</span>
+                </label>
+              ))}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ justifySelf: 'start' }}
+                onClick={() => {
+                  if (window.confirm(`Delete the group "${g.name}"? Its contacts stay saved.`)) void deleteContactGroup(g.id);
+                }}
+              >
+                Delete group
+              </button>
+            </div>
+          </details>
+        ))}
+      </section>
+
       <section className="card stack" aria-labelledby="results-h">
         <h2 id="results-h">Invitations</h2>
-        {results.length === 0 && <p className="muted">Invitations you create appear here with a link to share.</p>}
+        {results.length === 0 && <p className="muted">Links for people without an account appear here.</p>}
         {results.map((r) => (
           <div key={r.email} className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: '0.5rem' }}>
             <strong>{r.email}</strong>
@@ -109,7 +199,9 @@ export default function InvitePage() {
             {r.link && <input readOnly aria-label={`Invitation link for ${r.email}`} value={r.link} onFocus={(e) => e.target.select()} />}
           </div>
         ))}
-        <p className="small muted">Nothing is emailed automatically. Share each link with the person.</p>
+        <p className="small muted">
+          People who already have an account get an invitation email. For anyone else, copy the link and send it to them yourself.
+        </p>
       </section>
     </div>
   );

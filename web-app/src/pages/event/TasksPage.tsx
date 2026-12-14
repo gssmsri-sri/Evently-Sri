@@ -151,12 +151,13 @@ export default function TasksPage() {
                 <span style={{ minWidth: 0 }}>
                   <strong style={{ display: 'block', textDecoration: t.status === 'completed' ? 'line-through' : undefined }}>{t.title}</strong>
                   <span className="small muted">
-                    {t.assigneeIds.length ? t.assigneeIds.map((a) => profileById(a)?.displayName.split(' ')[0]).join(', ') : 'Unassigned'}
+                    {t.assigneeIds.length ? t.assigneeIds.map((a) => profileById(a)?.displayName ?? 'Guest').join(', ') : 'Unassigned'}
                     {t.dueDate && ` · Due ${t.dueDate}`}
                   </span>
-                  <span className="avatar-row" aria-hidden style={{ marginTop: '0.375rem' }}>
+                  <span className="avatar-row" style={{ marginTop: '0.375rem' }}>
                     {t.assigneeIds.map((a) => (
-                      <span key={a} className="avatar" style={{ background: 'var(--soft)' }}>{initials(profileById(a)!.displayName)}</span>
+                      <span key={a} className="avatar" title={profileById(a)?.displayName ?? 'Guest'} aria-label={profileById(a)?.displayName ?? 'Guest'}
+                        style={{ background: 'var(--soft)' }}>{initials(profileById(a)?.displayName ?? 'Guest')}</span>
                     ))}
                   </span>
                 </span>

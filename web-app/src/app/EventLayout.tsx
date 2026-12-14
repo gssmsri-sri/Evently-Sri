@@ -40,7 +40,7 @@ export function EventLayout() {
             <div className="card" style={{ position: 'absolute', right: 0, top: '3rem', display: 'grid', gap: '0.25rem', minWidth: '10rem', padding: '0.5rem', zIndex: 10 }}>
               <NavLink to={ROUTES.eventFiles(id)}>📁 Files</NavLink>
               <NavLink to={ROUTES.eventSettings(id)}>⚙️ Settings</NavLink>
-              <NavLink to={ROUTES.eventWrapUp(id)}>✅ Wrap up</NavLink>
+              <NavLink to={ROUTES.eventWrapUp(id)}>✅ Event Summary</NavLink>
             </div>
           </details>
         )}
