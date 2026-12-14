@@ -17,6 +17,7 @@ export default function TaskDetailPage() {
   const event = ws.eventById(id);
   const task = ws.tasks.find((t) => t.id === taskId && t.eventId === id);
   const canManage = ws.myRole(id) === 'admin' || ws.myRole(id) === 'coordinator';
+  const isAdmin = ws.myRole(id) === 'admin';
   const [body, setBody] = useState('');
   const [blockedReason, setBlockedReason] = useState('');
   const [askReason, setAskReason] = useState(false);
@@ -150,6 +151,8 @@ export default function TaskDetailPage() {
         )}
         {error && <p className="field-error" role="alert">{error}</p>}
 
+        {/* Once a task is completed, only admins can change who it is assigned to. */}
+        {(task.status !== 'completed' || isAdmin) && (
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="small muted" style={{ marginBottom: '0.5rem' }}>Assigned to</legend>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: '0.25rem 1rem' }}>
@@ -167,6 +170,7 @@ export default function TaskDetailPage() {
             ))}
           </div>
         </fieldset>
+        )}
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: '1rem' }}>
           <label className="field">
