@@ -42,7 +42,6 @@ export function MentionInput({
     ? candidates
         .filter((c) => c.name.toLowerCase().includes(query))
         .sort((a, b) => byName(a.name, b.name))
-        .slice(0, 5)
     : [];
   const open = suggestions.length > 0 && !dismissed;
   const index = Math.min(active, Math.max(suggestions.length - 1, 0));
@@ -93,7 +92,7 @@ export function MentionInput({
           role="listbox"
           aria-label="People to mention"
           className="card"
-          style={{ position: 'absolute', left: 0, right: 0, bottom: '100%', marginBottom: '0.25rem', padding: '0.25rem', zIndex: 20, listStyle: 'none' }}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: '100%', marginBottom: '0.25rem', padding: '0.25rem', zIndex: 20, listStyle: 'none', maxHeight: '16rem', overflowY: 'auto' }}
         >
           {suggestions.map((c, i) => (
             <li key={c.userId} role="option" aria-selected={i === index}>
