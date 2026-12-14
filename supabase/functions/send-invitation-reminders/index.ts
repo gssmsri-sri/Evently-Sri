@@ -1,5 +1,5 @@
-// Sends reminder emails to invitees who have an email address and have not answered yet.
-// Called every minute by pg_cron (migration 20261210100000_invitation_reminders.sql).
+// Sends invitation emails (kind 'invite', queued when someone is invited) and reminder emails
+// (kind 'reminder', to invitees who have not answered yet). Called every minute by pg_cron.
 // Each reminder gets a NEW invitation link: the database keeps only a hash of the link, so the old one
 // cannot be sent again. The new hash is stored first, then the email goes out.
 
@@ -15,6 +15,7 @@ interface Row {
   to_email: string;
   invitee_name: string | null;
   event_title: string | null;
+  kind: 'invite' | 'reminder';
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -63,10 +64,13 @@ Deno.serve(async () => {
         const name = r.invitee_name?.trim() || 'there';
         const event = r.event_title ?? 'an event';
         const url = `${APP_URL}/i/${token}`;
-        const subject = `Reminder: you are invited to ${event}`;
-        const text = `Hi ${name},\n\nThis is a reminder that you are invited to ${event}. Please let the host know if you can come.\n\nReply here: ${url}`;
+        const lead = r.kind === 'invite'
+          ? `You are invited to ${event}. Please let the host know if you can come.`
+          : `This is a reminder that you are invited to ${event}. Please let the host know if you can come.`;
+        const subject = r.kind === 'invite' ? `You are invited to ${event}` : `Reminder: you are invited to ${event}`;
+        const text = `Hi ${name},\n\n${lead}\n\nReply here: ${url}`;
         const html = `<p>Hi ${esc(name)},</p>
-<p>This is a reminder that you are invited to <strong>${esc(event)}</strong>. Please let the host know if you can come.</p>
+<p>${esc(lead)}</p>
 <p><a href="${esc(url)}">Reply to the invitation</a></p>`;
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',

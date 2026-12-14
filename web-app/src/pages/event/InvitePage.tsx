@@ -57,10 +57,10 @@ export default function InvitePage() {
 
   const sendPicked = async () => {
     setBusy(true);
-    const out: { email: string; link?: string; error?: string }[] = [];
+    const out: { email: string; error?: string }[] = [];
     for (const c of available.filter((x) => picked.includes(x.id))) {
       const r = await invitePerson(id, c.email ?? null, c.phone ?? null, c.name ?? null);
-      out.push({ email: c.email ?? c.phone ?? '', link: r.link, error: r.error });
+      out.push({ email: c.email ?? c.phone ?? '', error: r.error });
     }
     setResults(out);
     setPicked([]);
@@ -69,10 +69,10 @@ export default function InvitePage() {
 
   const send = async () => {
     setBusy(true);
-    const out: { email: string; link?: string; error?: string }[] = [];
+    const out: { email: string; error?: string }[] = [];
     for (const v of valid) {
       const r = await invitePerson(id, v.email, null, v.name);
-      out.push({ email: v.email, link: r.link, error: r.error });
+      out.push({ email: v.email, error: r.error });
     }
     setResults(out);
     setEmails('');
@@ -190,20 +190,23 @@ export default function InvitePage() {
         ))}
       </section>
 
+      {results.length > 0 && (
       <section className="card stack" aria-labelledby="results-h">
-        <h2 id="results-h">Invitations</h2>
-        {results.length === 0 && <p className="muted">Links for people without an account appear here.</p>}
+        <h2 id="results-h">Sent</h2>
         {results.map((r) => (
           <div key={r.email} className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: '0.5rem' }}>
             <strong>{r.email}</strong>
-            {r.error && <p className="field-error">{r.error}</p>}
-            {r.link && <input readOnly aria-label={`Invitation link for ${r.email}`} value={r.link} onFocus={(e) => e.target.select()} />}
+            {r.error ? (
+              <p className="field-error">{r.error}</p>
+            ) : r.email.includes('@') ? (
+              <p className="small muted">Invitation email sent. It can take a minute to arrive.</p>
+            ) : (
+              <p className="small muted">No email address, so no invitation email was sent.</p>
+            )}
           </div>
         ))}
-        <p className="small muted">
-          People who already have an account get an invitation email. For anyone else, copy the link and send it to them yourself.
-        </p>
       </section>
+      )}
     </div>
   );
 }
