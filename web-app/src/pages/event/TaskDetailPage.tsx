@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { TASK_LABEL, initials, isOverdue, type Priority, type Profile, type TaskStatus } from '../../lib/model';
 import { useSession } from '../../lib/session';
@@ -12,7 +12,6 @@ const STATUSES: TaskStatus[] = ['not_started', 'in_progress', 'blocked', 'comple
 /** S10: one task. Every change is saved to the database, then the page reloads its data. */
 export default function TaskDetailPage() {
   const { id = '', taskId = '' } = useParams();
-  const navigate = useNavigate();
   const { user } = useSession();
   const ws = useWorkspace();
   const event = ws.eventById(id);
@@ -200,9 +199,6 @@ export default function TaskDetailPage() {
         </form>
       </section>
 
-      <button type="button" className="btn btn-secondary" style={{ justifySelf: 'start' }} onClick={() => navigate(ROUTES.eventTasks(id))}>
-        Done
-      </button>
     </div>
   );
 }
