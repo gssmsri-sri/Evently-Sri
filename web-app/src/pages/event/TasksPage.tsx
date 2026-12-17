@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { TASK_LABEL, initials, isOverdue, type Priority, type Task } from '../../lib/model';
+import { TASK_LABEL, initials, isOverdue, type Priority, type Task, type TaskStatus } from '../../lib/model';
 import { useSession } from '../../lib/session';
 import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
@@ -15,6 +15,32 @@ const match: Record<Filter, (t: Task, me: string) => boolean> = {
   Overdue: (t) => isOverdue(t),
   Blocked: (t) => t.status === 'blocked',
 };
+
+const BOARD: TaskStatus[] = ['not_started', 'in_progress', 'blocked', 'completed'];
+
+/** One task on the board: the whole card opens the task details. */
+function BoardCard({ t, canAdd, nameOf }: { t: Task; canAdd: boolean; nameOf: (id: string) => string }) {
+  return (
+    <Link to={ROUTES.eventTask(t.eventId, t.id)} className="card-link card" style={{ display: 'grid', gap: '0.375rem', padding: '0.75rem' }}>
+      <strong style={{ textDecoration: t.status === 'completed' ? 'line-through' : undefined, overflowWrap: 'anywhere' }}>{t.title}</strong>
+      <span className="small muted">
+        {t.assigneeIds.length ? t.assigneeIds.map(nameOf).join(', ') : 'Unassigned'}
+        {t.dueDate && ` · Due ${t.dueDate}`}
+      </span>
+      <span className="avatar-row">
+        {t.assigneeIds.map((a) => (
+          <span key={a} className="avatar" title={nameOf(a)} aria-label={nameOf(a)} style={{ background: 'var(--soft)' }}>{initials(nameOf(a))}</span>
+        ))}
+      </span>
+      {(isOverdue(t) || (canAdd && t.hiddenFromGuests)) && (
+        <span style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+          {isOverdue(t) && <span className="chip chip-red">Overdue</span>}
+          {canAdd && t.hiddenFromGuests && <span className="chip chip-soft">Hidden from guests</span>}
+        </span>
+      )}
+    </Link>
+  );
+}
 
 /** S09: task list with filters. Overdue sorts first, then due date, then priority. Admins and coordinators can add tasks. */
 export default function TasksPage() {
@@ -142,7 +168,26 @@ export default function TasksPage() {
         ))}
       </div>
 
-      {list.length === 0 ? (
+      {filter === 'All' ? (
+        // Swim lanes: one column per status, so the progress of the whole event reads at a glance.
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(13rem, 1fr))', gap: '0.75rem', alignItems: 'start' }}>
+          {BOARD.map((status) => {
+            const column = list.filter((t) => t.status === status);
+            return (
+              <section key={status} aria-labelledby={`col-${status}`} className="stack" style={{ minWidth: 0 }}>
+                <div className="section-title" style={{ minHeight: '2.25rem' }}>
+                  <h3 id={`col-${status}`}>{TASK_LABEL[status]}</h3>
+                  <span className="chip">{column.length}</span>
+                </div>
+                {column.length === 0 && <p className="small muted">No tasks</p>}
+                {column.map((t) => (
+                  <BoardCard key={t.id} t={t} canAdd={canAdd} nameOf={(a) => profileById(a)?.displayName ?? 'Guest'} />
+                ))}
+              </section>
+            );
+          })}
+        </div>
+      ) : list.length === 0 ? (
         <div className="card empty"><p>No tasks match this filter.</p></div>
       ) : (
         <ul className="grid-2" style={{ listStyle: 'none', padding: 0, margin: 0 }}>

@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import {
   AVATAR_TINTS, TASK_LABEL, TINT, byName, daysUntil, formatWhen, initials, isOverdue,
-  memberCount, type EventItem,
+  memberCount, type EventItem, type Task,
 } from '../../lib/model';
 import { useSession } from '../../lib/session';
 import { useWorkspace } from '../../lib/workspace';
@@ -36,6 +37,108 @@ function NextEvent({ event }: { event: EventItem }) {
   );
 }
 
+type StatusFilter = 'open' | 'not_started' | 'in_progress' | 'blocked' | 'overdue';
+type SortKey = 'due' | 'priority' | 'event';
+
+const PAGE_SIZE = 5;
+const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
+const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
+  { value: 'open', label: 'All open' },
+  { value: 'not_started', label: 'Not started' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'blocked', label: 'Blocked' },
+  { value: 'overdue', label: 'Overdue' },
+];
+
+/** The signed-in person's open tasks across every event they are in, with filters, sorting and paging. */
+function MyOpenTasks({ tasks, events, userId }: { tasks: Task[]; events: EventItem[]; userId: string }) {
+  const [eventId, setEventId] = useState('all');
+  const [status, setStatus] = useState<StatusFilter>('open');
+  const [sort, setSort] = useState<SortKey>('due');
+  const [page, setPage] = useState(0);
+
+  const titleOf = (id: string) => events.find((e) => e.id === id)?.title ?? 'Event';
+  const byDue = (a: Task, b: Task) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999');
+
+  const mine = tasks.filter((t) => t.assigneeIds.includes(userId) && t.status !== 'completed');
+  const matching = mine
+    .filter((t) => eventId === 'all' || t.eventId === eventId)
+    .filter((t) => {
+      if (status === 'open') return true;
+      if (status === 'overdue') return isOverdue(t);
+      return t.status === status;
+    })
+    .sort((a, b) => {
+      if (sort === 'priority') return PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || byDue(a, b);
+      if (sort === 'event') return byName(titleOf(a.eventId), titleOf(b.eventId)) || byDue(a, b);
+      return byDue(a, b);
+    });
+
+  const pages = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
+  const current = Math.min(page, pages - 1);
+  const shown = matching.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE);
+  // Changing a filter or sort starts again from the first page.
+  const change = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(0); };
+
+  return (
+    <section aria-labelledby="my-tasks" className="stack">
+      <div className="section-title" style={{ minHeight: '2.25rem' }}>
+        <h2 id="my-tasks">My open tasks</h2>
+        <span className="small muted">{matching.length} {matching.length === 1 ? 'task' : 'tasks'}</span>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(9rem, 1fr))', gap: '0.5rem' }}>
+        <label className="field">
+          <span className="small muted">Event</span>
+          <select value={eventId} onChange={(e) => change(setEventId)(e.target.value)}>
+            <option value="all">All events</option>
+            {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span className="small muted">Status</span>
+          <select value={status} onChange={(e) => change(setStatus)(e.target.value as StatusFilter)}>
+            {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span className="small muted">Sort by</span>
+          <select value={sort} onChange={(e) => change(setSort)(e.target.value as SortKey)}>
+            <option value="due">Due date</option>
+            <option value="priority">Priority</option>
+            <option value="event">Event</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="card" style={{ display: 'grid', gap: '0.75rem', alignContent: 'start', minHeight: '17rem' }}>
+        {shown.length === 0 && <p className="muted">{mine.length === 0 ? 'Nothing assigned to you.' : 'No tasks match these filters.'}</p>}
+        {shown.map((t) => (
+          <Link key={t.id} to={ROUTES.eventTask(t.eventId, t.id)} className="task-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+            <span style={{ minWidth: 0 }}>
+              <strong style={{ display: 'block', overflowWrap: 'anywhere' }}>{t.title}</strong>
+              <span className="small muted">{titleOf(t.eventId)} · {t.dueDate ? `Due ${t.dueDate}` : 'No due date'}</span>
+            </span>
+            {isOverdue(t) ? <span className="chip chip-red">Overdue</span> : <span className="chip">{TASK_LABEL[t.status]}</span>}
+          </Link>
+        ))}
+      </div>
+
+      {matching.length > PAGE_SIZE && (
+        <div className="task-row">
+          <button type="button" className="btn btn-secondary" style={{ minHeight: '2.25rem' }} disabled={current === 0} onClick={() => setPage(current - 1)}>
+            Previous
+          </button>
+          <span className="small muted">Page {current + 1} of {pages}</span>
+          <button type="button" className="btn btn-secondary" style={{ minHeight: '2.25rem' }} disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>
+            Next
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function HomePage() {
   const { user } = useSession();
   const { events, tasks, notices } = useWorkspace();
@@ -44,7 +147,6 @@ export default function HomePage() {
     .filter((e) => e.status === 'active' && daysUntil(e.startsAt) >= 0)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const next = upcoming[0];
-  const mine = tasks.filter((t) => t.assigneeIds.includes(user!.id) && t.status !== 'completed');
   const invitations = upcoming.filter((e) => e.members.find((m) => m.userId === user!.id)?.rsvp === 'pending');
   const unread = notices.filter((n) => !n.read);
 
@@ -55,9 +157,9 @@ export default function HomePage() {
         <p className="muted">Here is what needs you this week.</p>
       </section>
 
-      <div className="grid-2">
+      <div className="grid-2" style={{ alignItems: 'start' }}>
         <section aria-labelledby="next-event" className="stack">
-          <div className="section-title">
+          <div className="section-title" style={{ minHeight: '2.25rem' }}>
             <h2 id="next-event">Next event</h2>
           </div>
           {next ? <NextEvent event={next} /> : (
@@ -68,24 +170,7 @@ export default function HomePage() {
           )}
         </section>
 
-        <section aria-labelledby="my-tasks" className="stack">
-          <div className="section-title">
-            <h2 id="my-tasks">My open tasks</h2>
-            <span className="small muted">{mine.length} open</span>
-          </div>
-          <div className="card" style={{ display: 'grid', gap: '0.75rem' }}>
-            {mine.length === 0 && <p className="muted">Nothing assigned to you.</p>}
-            {mine.map((t) => (
-              <Link key={t.id} to={ROUTES.eventTask(t.eventId, t.id)} className="task-row" style={{ textDecoration: 'none' }}>
-                <span style={{ minWidth: 0 }}>
-                  <strong style={{ display: 'block' }}>{t.title}</strong>
-                  <span className="small muted">{t.dueDate ? `Due ${t.dueDate}` : 'No due date'}</span>
-                </span>
-                {isOverdue(t) ? <span className="chip chip-red">Overdue</span> : <span className="chip">{TASK_LABEL[t.status]}</span>}
-              </Link>
-            ))}
-          </div>
-        </section>
+        <MyOpenTasks tasks={tasks} events={events} userId={user!.id} />
       </div>
 
       {invitations.length > 0 && (
@@ -112,9 +197,11 @@ export default function HomePage() {
         </section>
       )}
 
-      <div>
-        <Link to={ROUTES.createEvent} className="btn btn-primary">+ Create event</Link>
-      </div>
+      {events.length > 0 && (
+        <div>
+          <Link to={ROUTES.createEvent} className="btn btn-primary">+ Create event</Link>
+        </div>
+      )}
     </div>
   );
 }
