@@ -1,8 +1,10 @@
 // Builds the signed-in person's data export (AUTH-3) and returns it as a JSON file.
 // The user id comes from their own sign-in token, never from the request body.
 
+// Set the ALLOWED_ORIGIN secret to the app's address (for example https://app.example.com). Without it, any site may call.
 const CORS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') ?? '*',
+  'Vary': 'Origin',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };

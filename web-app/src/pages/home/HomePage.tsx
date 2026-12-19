@@ -144,7 +144,7 @@ export default function HomePage() {
   const { events, tasks, notices } = useWorkspace();
   // Only events that have not started yet; past events never count as the next one.
   const upcoming = events
-    .filter((e) => e.status === 'active' && daysUntil(e.startsAt) >= 0)
+    .filter((e) => (e.status === 'active' || e.status === 'postponed') && daysUntil(e.startsAt) >= 0)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const next = upcoming[0];
   const invitations = upcoming.filter((e) => e.members.find((m) => m.userId === user!.id)?.rsvp === 'pending');

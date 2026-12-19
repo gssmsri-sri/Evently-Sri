@@ -6,6 +6,8 @@ import { RequireSignedIn } from './RequireSignedIn';
 // Public screens
 import LoginPage from '../pages/auth/LoginPage';
 import SignupPage from '../pages/auth/SignupPage';
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
 import PrivacyPage from '../pages/auth/PrivacyPage';
 import TermsPage from '../pages/auth/TermsPage';
 import { SiteFooter } from '../components/SiteFooter';
@@ -40,6 +42,8 @@ export function App() {
       {/* Public: no sign-in needed */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/i/:token" element={<InvitationPage />} />

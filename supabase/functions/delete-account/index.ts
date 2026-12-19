@@ -2,8 +2,10 @@
 // token, never from the request body, so nobody can delete someone else's account.
 // Their profile is removed with the account. Events they created stay, with no creator name.
 
+// Set the ALLOWED_ORIGIN secret to the app's address (for example https://app.example.com). Without it, any site may call.
 const CORS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') ?? '*',
+  'Vary': 'Origin',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };

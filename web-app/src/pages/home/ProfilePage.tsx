@@ -4,6 +4,7 @@ import { ROUTES } from '../../app/routes';
 import { AVATAR_TINTS, initials } from '../../lib/model';
 import { supabase } from '../../lib/supabase';
 import { useSession } from '../../lib/session';
+import { MIN_PASSWORD_LENGTH, passwordProblem } from '../../lib/password';
 import { useWorkspace, type NotificationChoices } from '../../lib/workspace';
 import ContactsCard from '../../components/ContactsCard';
 
@@ -183,6 +184,8 @@ export default function ProfilePage() {
 
       <ContactsCard />
 
+      <PasswordCard />
+
       <section className="card stack" aria-labelledby="data-h">
         <h2 id="data-h">Your data</h2>
         <p className="small muted">Get a copy of your profile, events, replies, tasks, messages, uploads and contacts. Photo and file contents are not included, only their details.</p>
@@ -211,5 +214,51 @@ export default function ProfilePage() {
         {deleteError && <p className="field-error" role="alert">{deleteError}</p>}
       </section>
     </div>
+  );
+}
+
+/** Change the password while signed in. */
+function PasswordCard() {
+  const { updatePassword } = useSession();
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaved(false);
+    const weak = passwordProblem(password);
+    if (weak) return setError(weak);
+    if (password !== confirm) return setError('The two passwords do not match.');
+    setError('');
+    setBusy(true);
+    const err = await updatePassword(password);
+    setBusy(false);
+    if (err) return setError(err);
+    setPassword('');
+    setConfirm('');
+    setSaved(true);
+  };
+
+  return (
+    <form className="card stack" onSubmit={submit} aria-labelledby="password-h">
+      <h2 id="password-h">Change password</h2>
+      <label className="field">
+        New password
+        <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <span className="small muted">At least {MIN_PASSWORD_LENGTH} characters, with letters and numbers.</span>
+      </label>
+      <label className="field">
+        Confirm new password
+        <input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+      </label>
+      {error && <p className="field-error" role="alert">{error}</p>}
+      {saved && <p role="status" className="chip chip-green" style={{ justifySelf: 'start' }}>Password changed</p>}
+      <button type="submit" className="btn btn-secondary" style={{ justifySelf: 'start' }} disabled={busy || !password}>
+        {busy ? 'Saving…' : 'Change password'}
+      </button>
+    </form>
   );
 }

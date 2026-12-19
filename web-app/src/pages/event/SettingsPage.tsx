@@ -7,10 +7,18 @@ import { type VenueChoice } from '../../lib/venue';
 import { NotFoundInline } from '../NotFoundPage';
 
 /** S14: event settings. Save writes the changes to the database; only admins can change them. */
+/** Local date and time in the format datetime-local inputs use: YYYY-MM-DDTHH:mm. */
+function toLocalInput(iso: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export default function SettingsPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { eventById, myRole, updateEvent, updateVenue, setInviteLinksActive, deleteEvent } = useWorkspace();
+  const { eventById, myRole, updateEvent, updateSchedule, updateVenue, setInviteLinksActive, deleteEvent } = useWorkspace();
   const event = eventById(id);
 
   const [title, setTitle] = useState(event?.title ?? '');
@@ -25,6 +33,8 @@ export default function SettingsPage() {
   const [linkOn, setLinkOn] = useState(true);
   const [linkChanged, setLinkChanged] = useState(false);
   const [newLink, setNewLink] = useState<string | null>(null);
+  const [start, setStart] = useState(toLocalInput(event?.startsAt ?? ''));
+  const [end, setEnd] = useState(toLocalInput(event?.endsAt ?? ''));
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [cancelNote, setCancelNote] = useState('');
@@ -51,6 +61,19 @@ export default function SettingsPage() {
     if (Object.keys(eventPatch).length > 0) {
       const err = await updateEvent(id, eventPatch);
       if (err) errors.push(err);
+    }
+
+    const startIso = start ? new Date(start).toISOString() : '';
+    const endIso = end ? new Date(end).toISOString() : '';
+    const dateChanged = startIso !== new Date(event.startsAt).toISOString() || (endIso !== '' && endIso !== new Date(event.endsAt).toISOString());
+    if (dateChanged && event.functionId) {
+      if (!start) errors.push('Add a start date and time.');
+      else if (new Date(start).getTime() <= Date.now()) errors.push('The new start must be in the future.');
+      else if (end && new Date(end).getTime() <= new Date(start).getTime()) errors.push('The end must be after the start.');
+      else {
+        const err = await updateSchedule(event.functionId, startIso, endIso || new Date(new Date(start).getTime() + 3 * 3600 * 1000).toISOString());
+        if (err) errors.push(err);
+      }
     }
 
     const venueChanged =
@@ -80,6 +103,14 @@ export default function SettingsPage() {
     setMessage(err ? { kind: 'error', text: err } : { kind: 'ok', text: 'The event is cancelled. Guests will see the message.' });
   };
 
+  const postpone = async () => {
+    setBusy(true);
+    setMessage(null);
+    const err = await updateEvent(id, { status: 'postponed' });
+    setBusy(false);
+    setMessage(err ? { kind: 'error', text: err } : { kind: 'ok', text: 'The event is postponed. Guests are told. Set a new date above to bring it back.' });
+  };
+
   const remove = async () => {
     setBusy(true);
     const err = await deleteEvent(id, confirmText);
@@ -100,6 +131,20 @@ export default function SettingsPage() {
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
           </label>
           <VenueSearch value={venue} onChange={setVenue} />
+        </section>
+
+        <section className="card stack" aria-labelledby="when-h">
+          <h2 id="when-h">Date and time</h2>
+          {event.status === 'postponed' && <p className="small" role="status">This event is postponed. Pick a new start to make it active again.</p>}
+          <label className="field">
+            Starts
+            <input type="datetime-local" value={start} min={toLocalInput(new Date().toISOString())} onChange={(e) => setStart(e.target.value)} disabled={event.status === 'cancelled' || event.status === 'archived'} />
+          </label>
+          <label className="field">
+            Ends
+            <input type="datetime-local" value={end} min={start || toLocalInput(new Date().toISOString())} onChange={(e) => setEnd(e.target.value)} disabled={event.status === 'cancelled' || event.status === 'archived'} />
+          </label>
+          <p className="small muted">Changing the date tells every guest and asks people who said yes or maybe to confirm again.</p>
         </section>
 
         <section className="card stack" aria-labelledby="perm-h">
@@ -144,7 +189,15 @@ export default function SettingsPage() {
       </form>
 
       <section className="card stack" aria-labelledby="danger-h" style={{ borderColor: 'var(--danger, #e03131)' }}>
-        <h2 id="danger-h">Cancel or delete</h2>
+        <h2 id="danger-h">Postpone, cancel or delete</h2>
+        {event.status === 'active' && (
+          <>
+            <p className="small muted">Not sure of the new date yet? Postpone tells guests the event is on hold.</p>
+            <button type="button" className="btn btn-secondary" style={{ justifySelf: 'start' }} disabled={busy} onClick={() => void postpone()}>
+              Postpone event
+            </button>
+          </>
+        )}
         {isCancelled ? (
           <p role="status">This event is cancelled.</p>
         ) : (

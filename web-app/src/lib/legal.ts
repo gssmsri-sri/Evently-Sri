@@ -8,11 +8,16 @@ export interface LegalSection {
   paragraphs: string[];
 }
 
-export const LEGAL_DRAFT_NOTE =
-  'This is a generic draft. It will be replaced with reviewed text before launch.';
+const env = import.meta.env as Record<string, string | undefined>;
 
-export const CONTACT_PLACEHOLDER = '[contact email address]';
-export const COMPANY_NAME = 'Event Workspace';
+/** Set these in the Vercel project's environment variables (and .env.local). See .env.example. */
+export const COMPANY_NAME = env.VITE_LEGAL_OPERATOR || 'Event Workspace';
+export const CONTACT_EMAIL = env.VITE_CONTACT_EMAIL || '[contact email address]';
+export const JURISDICTION = env.VITE_LEGAL_JURISDICTION || '[jurisdiction]';
+/** Set VITE_LEGAL_REVIEWED=true once counsel has approved the text; the draft note then disappears. */
+export const LEGAL_REVIEWED = env.VITE_LEGAL_REVIEWED === 'true';
+
+export const LEGAL_DRAFT_NOTE = LEGAL_REVIEWED ? '' : 'This is a generic draft and will be replaced with reviewed text.';
 
 export const PRIVACY_SECTIONS: LegalSection[] = [
   {
@@ -20,7 +25,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       'Account details: your name, and the email address or phone number you sign in with.',
       'Event content you add: events, tasks, chat messages, photos, files and RSVP replies.',
-      'Basic technical information needed to run the service, such as sign-in and error records.',
+      'Basic technical information needed to run the service, such as sign-in and error records. The app stores your sign-in session in your browser. We do not use advertising or tracking cookies.',
     ],
   },
   {
@@ -40,19 +45,20 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: 'Service providers',
     paragraphs: [
-      'We use trusted providers for hosting, the database, file storage and email delivery. They may process your information only to provide their service to us.',
+      'We use trusted providers: Vercel (hosting), Supabase (database, sign-in and file storage, in the India region), and Resend (email delivery). OpenStreetMap receives the place name you type when you search for a venue. They may process your information only to provide their service to us.',
+      COMPANY_NAME + ' is run by the operator named on this page. Questions about this notice go to ' + CONTACT_EMAIL + '.',
     ],
   },
   {
     heading: 'How long we keep it',
     paragraphs: [
-      'We keep your information while your account or event is active. When you delete an event or your account, we remove the data after a short recovery period, except where the law requires us to keep it.',
+      'We keep your information while your account or event is active. When you delete an event or your account, we remove the data after a short recovery period (30 days for events), except where the law requires us to keep it. Details of people you invited, who never create an account, are removed when the event is purged.',
     ],
   },
   {
     heading: 'Your choices',
     paragraphs: [
-      'You can edit your profile, choose which emails you receive, leave an event, and ask us to delete your account. To make a request, contact us at ' + CONTACT_PLACEHOLDER + '.',
+      'You can edit your profile, choose which emails you receive, leave an event, and ask us to delete your account. To make a request, email ' + CONTACT_EMAIL + '. We reply within 30 days.',
     ],
   },
   {
@@ -119,7 +125,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   },
   {
     heading: 'Governing law',
-    paragraphs: ['These terms are governed by the laws of [jurisdiction], and the courts of [jurisdiction] have jurisdiction over disputes.'],
+    paragraphs: ['These terms are governed by the laws of ' + JURISDICTION + ', and the courts of ' + JURISDICTION + ' have jurisdiction over disputes.'],
   },
   {
     heading: 'Changes to these terms',

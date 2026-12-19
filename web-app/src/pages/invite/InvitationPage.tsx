@@ -76,6 +76,7 @@ export default function InvitationPage() {
 
   const first = invitation.functions?.[0];
   const cancelled = invitation.status === 'cancelled';
+  const postponed = invitation.status === 'postponed';
 
   // Accepting joins the event; the reply is then saved against its first function.
   const send = async (value: Reply) => {
@@ -104,7 +105,7 @@ export default function InvitationPage() {
     <div className="center-page">
       <div className="auth-card">
         <section className={`hero ${TINT[invitation.type] ?? 'tint-rose'}`} style={{ border: '1px solid var(--line)', textAlign: 'center' }}>
-          <p className="small muted">{cancelled ? 'Cancelled' : 'You are invited'}</p>
+          <p className="small muted">{cancelled ? 'Cancelled' : postponed ? 'Postponed' : 'You are invited'}</p>
           <h1>{invitation.title}</h1>
           {(invitation.functions ?? []).map((f) => (
             <div key={f.id} style={{ display: 'grid', gap: '0.25rem', marginTop: '0.5rem' }}>
@@ -119,6 +120,12 @@ export default function InvitationPage() {
             </div>
           ))}
         </section>
+
+        {postponed && (
+          <section className="card stack">
+            <p role="status">This event has been postponed. The host will share a new date. You can still reply now.</p>
+          </section>
+        )}
 
         {cancelled && (
           <section className="card stack">

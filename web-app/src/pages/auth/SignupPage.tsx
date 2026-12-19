@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { useSession } from '../../lib/session';
+import { MIN_PASSWORD_LENGTH, passwordProblem } from '../../lib/password';
 
 /** S02: create an account with name, email and password. Then you can create events. */
 export default function SignupPage() {
@@ -15,6 +16,7 @@ export default function SignupPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
+  const [agreed, setAgreed] = useState(false);
 
   if (!ready) return <p className="muted center-page">Loading…</p>;
   if (user) return <Navigate to={ROUTES.home} replace />;
@@ -23,8 +25,10 @@ export default function SignupPage() {
     e.preventDefault();
     if (!name.trim()) return setError('Enter your name.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Enter a valid email address.');
-    if (password.length < 6) return setError('Use at least 6 characters for the password.');
+    const weak = passwordProblem(password);
+    if (weak) return setError(weak);
     if (password !== confirm) return setError('The two passwords do not match.');
+    if (!agreed) return setError('Agree to the terms and the privacy notice to create an account.');
     setError('');
     setBusy(true);
     const r = await signUp(name.trim(), email.trim(), password);
@@ -76,11 +80,15 @@ export default function SignupPage() {
               <label className="field">
                 Password
                 <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                <span className="small muted">At least 6 characters.</span>
+                <span className="small muted">At least {MIN_PASSWORD_LENGTH} characters, with letters and numbers.</span>
               </label>
               <label className="field">
                 Confirm password
                 <input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              </label>
+              <label style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ width: '1.25rem', height: '1.25rem', marginTop: '0.125rem' }} />
+                <span className="small">I agree to the <Link to={ROUTES.terms} target="_blank">terms</Link> and the <Link to={ROUTES.privacy} target="_blank">privacy notice</Link>.</span>
               </label>
               {error && <p className="field-error" role="alert">{error}</p>}
               <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
@@ -92,9 +100,6 @@ export default function SignupPage() {
 
         <p className="small muted" style={{ textAlign: 'center' }}>
           Already have an account? <Link to={ROUTES.login}>Sign in</Link>
-        </p>
-        <p className="small muted" style={{ textAlign: 'center' }}>
-          By continuing you agree to the <a href={ROUTES.privacy}>privacy notice</a>.
         </p>
       </div>
     </div>

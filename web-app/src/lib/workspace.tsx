@@ -52,7 +52,7 @@ export interface Contact {
 export interface EventPatch {
   title?: string;
   coordinatorsCanInvite?: boolean;
-  status?: 'cancelled' | 'archived';
+  status?: 'cancelled' | 'archived' | 'postponed';
   cancelMessage?: string | null;
 }
 
@@ -165,6 +165,8 @@ export interface Workspace {
   reload: () => Promise<void>;
   /** Admins only (enforced by the database). Saves the changed fields. */
   updateEvent: (eventId: string, patch: EventPatch) => Promise<string | null>;
+  /** Admins only. Sets the start and end (ISO strings) of one function. Guests are told and asked to reply again. */
+  updateSchedule: (functionId: string, startsAt: string, endsAt: string) => Promise<string | null>;
   /** Admins only. Saves the venue of one function. */
   updateVenue: (functionId: string, venue: VenueChoice) => Promise<string | null>;
   /** Admins only. Turning links off revokes them all; turning on creates a new link and returns its token. */
@@ -219,7 +221,7 @@ async function loadData(): Promise<Data> {
     sb.from('profiles').select('id,display_name'),
     sb.from('events').select(
       'id,title,type,status,created_by,show_attendees,coordinators_can_invite,storage_used_bytes,storage_quota_bytes,event_functions(id,title,starts_at,ends_at,venue_name,address,latitude,longitude,position),' +
-      'event_members(id,user_id,role,left_at,invited_name),rsvps(member_id,function_id,status)',
+      'event_members(id,user_id,role,left_at,invited_name),rsvps(member_id,function_id,status,needs_reconfirm)',
     ).is('deleted_at', null),
     sb.from('tasks').select('id,event_id,title,status,priority,due_date,owner_member_id,blocked_reason,deleted_at,hidden_from_guests').is('deleted_at', null),
     sb.from('task_helpers').select('task_id,member_id'),
@@ -267,6 +269,8 @@ async function loadData(): Promise<Data> {
     const rsvpFor = (memberId: string) =>
       (e.rsvps ?? []).find((r: Row) => r.member_id === memberId && r.function_id === main?.id)?.status as Rsvp | undefined;
     const type: EventType = EVENT_TYPES.includes(e.type) ? e.type : 'other';
+    const reconfirmFor = (memberId: string) =>
+      (e.rsvps ?? []).find((r: Row) => r.member_id === memberId && r.function_id === main?.id)?.needs_reconfirm === true;
     const members = (e.event_members ?? [])
       .filter((m: Row) => m.user_id && !m.left_at)
       .map((m: Row) => ({
@@ -274,6 +278,7 @@ async function loadData(): Promise<Data> {
         userId: m.user_id as string,
         role: (m.role === 'guest' ? 'member' : m.role) as MemberRole,
         rsvp: rsvpFor(m.id) ?? 'pending',
+        needsReconfirm: reconfirmFor(m.id),
       }));
     return {
       id: e.id,
@@ -287,7 +292,7 @@ async function loadData(): Promise<Data> {
       functionId: main?.id,
       latitude: main?.latitude ?? null,
       longitude: main?.longitude ?? null,
-      status: e.status === 'archived' ? 'archived' : e.status === 'draft' ? 'draft' : e.status === 'cancelled' ? 'cancelled' : 'active',
+      status: e.status === 'archived' ? 'archived' : e.status === 'draft' ? 'draft' : e.status === 'postponed' ? 'postponed' : e.status === 'cancelled' ? 'cancelled' : 'active',
       createdBy: (e.created_by as string | null) ?? null,
       showAttendees: e.show_attendees !== false,
       coordinatorsCanInvite: e.coordinators_can_invite === true,
@@ -606,6 +611,9 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
       if (patch.cancelMessage !== undefined) row.cancel_message = patch.cancelMessage;
       return run(sb.from('events').update(row).eq('id', eventId));
     },
+
+    updateSchedule: (functionId, startsAt, endsAt) =>
+      run(sb.from('event_functions').update({ starts_at: startsAt, ends_at: endsAt }).eq('id', functionId)),
 
     updateVenue: (functionId, venue) =>
       run(sb.from('event_functions').update({

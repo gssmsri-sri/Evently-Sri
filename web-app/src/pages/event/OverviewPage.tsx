@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { AVATAR_TINTS, byName, daysUntil, formatWhen, initials, isOverdue, memberCount, TINT, type Rsvp } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
+import { useSession } from '../../lib/session';
 import { downloadIcs } from '../../lib/calendar';
 import { NotFoundInline } from '../NotFoundPage';
 
@@ -15,6 +16,7 @@ const REPLIES: { value: Exclude<Rsvp, 'pending'>; label: string }[] = [
 /** S07: countdown, RSVP counts, task progress and needs-attention items, in one glance. */
 export default function OverviewPage() {
   const { id = '' } = useParams();
+  const { user } = useSession();
   const { eventById, tasksFor, profileById, myRole, myRsvp, respond, canSeeAttendees: seeAttendees } = useWorkspace();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -29,6 +31,8 @@ export default function OverviewPage() {
   const days = daysUntil(event.startsAt);
   const isAdmin = myRole(id) === 'admin';
   const reply = myRsvp(id);
+  const needsReconfirm = event.members.find((m) => m.userId === user?.id)?.needsReconfirm === true;
+  const postponed = event.status === 'postponed';
   // Coordinators cannot change their reply; an admin has to remove the role first.
   const locked = myRole(id) === 'coordinator';
   // Guest list: always visible to admins and coordinators; to others only when the event shows attendees.
@@ -61,7 +65,18 @@ export default function OverviewPage() {
         </a>
       </section>
 
-      {reply && event.status === 'active' && (
+      {postponed && (
+        <section className="card" role="status" style={{ borderColor: '#f59f00' }}>
+          <strong>This event is postponed.</strong> A new date has not been set yet. You will be told when it is.
+        </section>
+      )}
+      {needsReconfirm && !postponed && (
+        <section className="card" role="status" style={{ borderColor: '#f59f00' }}>
+          <strong>The date changed.</strong> Please confirm your reply again below.
+        </section>
+      )}
+
+      {reply && (event.status === 'active' || postponed) && (
         <section className="card stack" aria-labelledby="reply-h">
           <h2 id="reply-h">Will you come?</h2>
           {locked ? (

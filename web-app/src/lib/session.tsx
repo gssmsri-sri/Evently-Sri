@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session as AuthSession } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import type { Profile } from './model';
+import { friendlyPasswordError } from './password';
 
 interface Session {
   user: Profile | null;
@@ -18,6 +19,10 @@ interface Session {
    */
   signUp: (name: string, email: string, password: string) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
+  /** Emails a link to reset the password. Returns an error or null. It never says whether the address has an account. */
+  requestPasswordReset: (email: string) => Promise<string | null>;
+  /** Sets a new password for the signed-in person (also used after a reset link). Returns an error or null. */
+  updatePassword: (password: string) => Promise<string | null>;
   /** Starts an email change. Supabase sends a confirmation link to the new address. Returns an error or null. */
   changeEmail: (email: string) => Promise<string | null>;
 }
@@ -64,14 +69,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { name, display_name: name } },
+      options: { data: { name, display_name: name, terms_accepted_at: new Date().toISOString() } },
     });
-    if (error) return { error: error.message, needsConfirmation: false };
+    if (error) return { error: friendlyPasswordError(error.message), needsConfirmation: false };
     return { error: null, needsConfirmation: data.session === null };
   }, []);
 
   const signOut = useCallback(async () => {
     await supabase?.auth.signOut();
+  }, []);
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    if (!supabase) return 'The backend is not configured. Check .env.local.';
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    // A missing account is not reported, so the form cannot be used to find out who has one.
+    if (error && !/not found|no user/i.test(error.message)) return error.message;
+    return null;
+  }, []);
+
+  const updatePassword = useCallback(async (password: string) => {
+    if (!supabase) return 'The backend is not configured. Check .env.local.';
+    const { error } = await supabase.auth.updateUser({ password });
+    return error ? friendlyPasswordError(error.message) : null;
   }, []);
 
   const changeEmail = useCallback(async (email: string) => {
@@ -81,8 +100,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Session>(
-    () => ({ user: auth ? toProfile(auth) : null, ready, signIn, signUp, signOut, changeEmail }),
-    [auth, ready, signIn, signUp, signOut, changeEmail],
+    () => ({ user: auth ? toProfile(auth) : null, ready, signIn, signUp, signOut, requestPasswordReset, updatePassword, changeEmail }),
+    [auth, ready, signIn, signUp, signOut, requestPasswordReset, updatePassword, changeEmail],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

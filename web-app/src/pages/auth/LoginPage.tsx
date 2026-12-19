@@ -74,6 +74,9 @@ export default function LoginPage() {
             <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
               {busy ? 'Signing in…' : 'Sign in'}
             </button>
+            <p className="small" style={{ textAlign: 'center', margin: 0 }}>
+              <Link to={ROUTES.forgotPassword}>Forgot your password?</Link>
+            </p>
           </form>
         </section>
 
@@ -81,7 +84,7 @@ export default function LoginPage() {
           New here? <Link to={ROUTES.signup}>Create an account</Link>
         </p>
         <p className="small muted" style={{ textAlign: 'center' }}>
-          By continuing you agree to the <a href={ROUTES.privacy}>privacy notice</a>.
+          By continuing you agree to the <a href={ROUTES.terms}>terms</a> and the <a href={ROUTES.privacy}>privacy notice</a>.
         </p>
       </div>
     </div>

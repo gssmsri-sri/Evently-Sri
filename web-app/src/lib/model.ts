@@ -20,6 +20,8 @@ export interface Member {
   userId: string;
   role: MemberRole;
   rsvp: Rsvp;
+  /** True after an admin changed the date: this person should confirm their reply again. */
+  needsReconfirm?: boolean;
 }
 
 /** Alphabetical order for names, ignoring case and accents. Use it for every list of people. */
@@ -45,7 +47,7 @@ export interface EventItem {
   functionId?: string; // the first function, which holds the venue
   latitude?: number | null;
   longitude?: number | null;
-  status: 'draft' | 'active' | 'archived' | 'cancelled';
+  status: 'draft' | 'active' | 'postponed' | 'archived' | 'cancelled';
   createdBy?: string | null; // profile id of the event creator; null if their account was deleted
   showAttendees?: boolean; // false: only admins and coordinators see replies and the attendee list
   coordinatorsCanInvite?: boolean;

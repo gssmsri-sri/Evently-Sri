@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../app/routes';
-import { LEGAL_DRAFT_NOTE, type LegalSection } from '../lib/legal';
+import { COMPANY_NAME, CONTACT_EMAIL, LEGAL_DRAFT_NOTE, type LegalSection } from '../lib/legal';
 
 /** Shared layout for the privacy notice and the terms. */
 export function LegalPage({ title, updated, sections, id }: { title: string; updated: string; sections: LegalSection[]; id: string }) {
@@ -11,6 +11,7 @@ export function LegalPage({ title, updated, sections, id }: { title: string; upd
       </p>
       <h1 id={`${id}-title`}>{title}</h1>
       <p className="small muted">Last updated {updated}. {LEGAL_DRAFT_NOTE}</p>
+      <p className="small muted">Operated by {COMPANY_NAME}. Contact: {CONTACT_EMAIL}.</p>
       {sections.map((s) => (
         <section key={s.heading} className="stack" style={{ marginTop: '1.25rem' }}>
           <h2>{s.heading}</h2>

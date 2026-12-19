@@ -10,7 +10,7 @@ const FILTERS: Filter[] = ['Upcoming', 'Drafts', 'Past'];
 function matches(e: EventItem, f: Filter) {
   if (f === 'Drafts') return e.status === 'draft';
   if (f === 'Past') return daysUntil(e.startsAt) < 0 || e.status === 'archived';
-  return e.status === 'active' && daysUntil(e.startsAt) >= 0;
+  return (e.status === 'active' || e.status === 'postponed') && daysUntil(e.startsAt) >= 0;
 }
 
 /** S03: events grouped by the filter chosen. Cards use the event-type tint. */
