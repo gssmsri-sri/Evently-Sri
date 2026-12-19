@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { VenueSearch } from '../../components/VenueSearch';
+import { GuestOptions, parseLimit } from '../../components/GuestOptions';
+import { dateToDeadline, deadlineToDate, todayDate } from '../../lib/deadline';
 import { useWorkspace } from '../../lib/workspace';
 import { type VenueChoice } from '../../lib/venue';
 import { NotFoundInline } from '../NotFoundPage';
@@ -35,6 +37,10 @@ export default function SettingsPage() {
   const [newLink, setNewLink] = useState<string | null>(null);
   const [start, setStart] = useState(toLocalInput(event?.startsAt ?? ''));
   const [end, setEnd] = useState(toLocalInput(event?.endsAt ?? ''));
+  const [deadline, setDeadline] = useState(deadlineToDate(event?.rsvpDeadline));
+  const [askParty, setAskParty] = useState(event?.askPartySize === true);
+  const [limitOn, setLimitOn] = useState(event?.maxExtraGuests != null);
+  const [limit, setLimit] = useState(String(event?.maxExtraGuests ?? 2));
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [cancelNote, setCancelNote] = useState('');
@@ -55,9 +61,18 @@ export default function SettingsPage() {
     setMessage(null);
     const errors: string[] = [];
 
-    const eventPatch: { title?: string; coordinatorsCanInvite?: boolean } = {};
+    const eventPatch: { title?: string; coordinatorsCanInvite?: boolean; rsvpDeadline?: string | null; askPartySize?: boolean; maxExtraGuests?: number | null } = {};
     if (title.trim() && title.trim() !== event.title) eventPatch.title = title.trim();
     if (coordinatorsCanInvite !== (event.coordinatorsCanInvite ?? false)) eventPatch.coordinatorsCanInvite = coordinatorsCanInvite;
+    if (deadline !== deadlineToDate(event.rsvpDeadline)) {
+      if (deadline && deadline < todayDate()) errors.push('The reply deadline cannot be in the past.');
+      else if (deadline && start && deadline > start.slice(0, 10)) errors.push('The reply deadline must be on or before the day of the event.');
+      else eventPatch.rsvpDeadline = dateToDeadline(deadline);
+    }
+    if (askParty !== (event.askPartySize === true)) eventPatch.askPartySize = askParty;
+    const lim = parseLimit(limitOn, limit);
+    if (lim.error) errors.push(lim.error);
+    else if (lim.value !== (event.maxExtraGuests ?? null)) eventPatch.maxExtraGuests = lim.value;
     if (Object.keys(eventPatch).length > 0) {
       const err = await updateEvent(id, eventPatch);
       if (err) errors.push(err);
@@ -145,6 +160,17 @@ export default function SettingsPage() {
             <input type="datetime-local" value={end} min={start || toLocalInput(new Date().toISOString())} onChange={(e) => setEnd(e.target.value)} disabled={event.status === 'cancelled' || event.status === 'archived'} />
           </label>
           <p className="small muted">Changing the date tells every guest and asks people who said yes or maybe to confirm again.</p>
+        </section>
+
+        <section className="card stack" aria-labelledby="replies-h">
+          <h2 id="replies-h">Replies</h2>
+          <label className="field">
+            Reply by
+            <input type="date" min={todayDate()} max={start ? start.slice(0, 10) : undefined} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+            <span className="small muted">Guests can reply until the end of this day. Clear it to close replies at the start.</span>
+          </label>
+          <GuestOptions askParty={askParty} onAskParty={setAskParty} limitOn={limitOn} onLimitOn={setLimitOn} limit={limit} onLimit={setLimit} />
+          <p className="small muted">Changes apply to new replies. People who already said yes keep their reply and can update their numbers.</p>
         </section>
 
         <section className="card stack" aria-labelledby="perm-h">

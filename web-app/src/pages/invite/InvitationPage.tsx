@@ -4,6 +4,10 @@ import { ROUTES } from '../../app/routes';
 import { formatWhen, TINT, type EventType } from '../../lib/model';
 import { supabase } from '../../lib/supabase';
 import { useSession } from '../../lib/session';
+import { ReplyCard } from '../../components/ReplyCard';
+import { ConflictNotice } from '../../components/ConflictNotice';
+import { loadMyCommitments, overlapping, type Commitment } from '../../lib/overlap';
+import type { PartyReply } from '../../lib/workspace';
 
 type Reply = 'accepted' | 'maybe' | 'declined';
 
@@ -23,6 +27,8 @@ interface Invitation {
   status: string;
   cancel_message: string | null;
   rsvp_deadline: string | null;
+  ask_party_size?: boolean;
+  max_extra_guests?: number | null;
   functions: InvitationFunction[] | null;
 }
 
@@ -43,7 +49,15 @@ export default function InvitationPage() {
   const [invitation, setInvitation] = useState<Invitation | null | undefined>(undefined);
   const [reply, setReply] = useState<Reply | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [mine, setMine] = useState<Commitment[]>([]);
+
+  // Signed-in guests are told if this event overlaps another one of theirs.
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void loadMyCommitments(user.id).then((c) => active && setMine(c));
+    return () => { active = false; };
+  }, [user]);
 
   useEffect(() => {
     if (!supabase) {
@@ -79,24 +93,29 @@ export default function InvitationPage() {
   const postponed = invitation.status === 'postponed';
 
   // Accepting joins the event; the reply is then saved against its first function.
-  const send = async (value: Reply) => {
-    if (!supabase || !first) return;
+  const send = async (value: Reply, party?: PartyReply): Promise<string | null> => {
+    if (!supabase || !first) return 'This invitation cannot be answered right now.';
     setBusy(true);
-    setError('');
     const joined = await supabase.rpc('accept_invitation', { p_token: token });
     if (joined.error) {
       setBusy(false);
-      setError(joined.error.message);
-      return;
+      return joined.error.message;
     }
-    const saved = await supabase.rpc('respond_rsvp', { p_function: first.id, p_status: value, p_guest_count: null });
+    const saved = await supabase.rpc('respond_rsvp', {
+      p_function: first.id,
+      p_status: value,
+      p_guest_count: party?.guests ?? 0,
+      p_adults: party?.adults ?? null,
+      p_kids: party?.kids ?? null,
+    });
     setBusy(false);
-    if (saved.error) {
-      setError(saved.error.message);
-      return;
-    }
+    if (saved.error) return saved.error.message;
     setReply(value);
+    return null;
   };
+  const conflicts = first
+    ? overlapping(first.starts_at, first.ends_at, mine.filter((c) => !(c.title === invitation.title && c.startsAt === first.starts_at)))
+    : [];
 
   const mapLink = (f: InvitationFunction) =>
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${f.venue_name ?? ''} ${f.address ?? ''}`)}`;
@@ -145,21 +164,14 @@ export default function InvitationPage() {
               </>
             ) : (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
-                  {(['accepted', 'maybe', 'declined'] as const).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={reply === value}
-                      className={`btn ${reply === value ? 'btn-primary' : 'btn-secondary'}`}
-                      disabled={busy || !first}
-                      onClick={() => void send(value)}
-                    >
-                      {value === 'accepted' ? 'Accept' : value === 'maybe' ? 'Maybe' : 'Decline'}
-                    </button>
-                  ))}
-                </div>
-                {error && <p className="field-error" role="alert">{error}</p>}
+                <ReplyCard
+                  current={reply}
+                  askParty={invitation.ask_party_size === true}
+                  maxExtra={invitation.max_extra_guests ?? null}
+                  disabled={busy || !first}
+                  onSubmit={send}
+                />
+                <ConflictNotice conflicts={conflicts} />
                 {reply && <p role="status">{LABELS[reply]}</p>}
               </>
             )}

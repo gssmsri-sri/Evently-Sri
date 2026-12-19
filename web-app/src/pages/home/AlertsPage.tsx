@@ -56,7 +56,12 @@ export default function AlertsPage() {
                     aria-label={n.read ? 'Read' : 'Unread'}
                     style={{ width: '0.6rem', height: '0.6rem', borderRadius: '50%', flex: '0 0 auto', background: n.read ? 'transparent' : 'var(--brand)', border: n.read ? '1px solid var(--line)' : 'none' }}
                   />
-                  <span style={{ flex: 1, fontWeight: n.read ? 400 : 600 }}>{n.text}</span>
+                  <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: '0.125rem' }}>
+                    <span style={{ fontWeight: n.read ? 400 : 600, overflowWrap: 'anywhere' }}>
+                      {n.kind}{n.eventTitle ? ` – ${n.eventTitle}` : ''}
+                    </span>
+                    {n.detail && <span className="small muted" style={{ overflowWrap: 'anywhere' }}>{n.detail}</span>}
+                  </span>
                   <span className="small muted">Open</span>
                 </Link>
               </li>

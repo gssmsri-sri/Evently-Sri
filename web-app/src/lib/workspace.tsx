@@ -8,6 +8,7 @@ import { useSession } from './session';
 import type { EventItem, EventType, Message, Notice, Priority, Profile, Rsvp, Task, TaskStatus, MemberRole } from './model';
 import type { Comment, FileItem, Photo, ScheduleItem } from './model';
 import { MAX_UPLOAD_BYTES, stripImage } from './media';
+import { describeAlert } from './alerts';
 import type { VenueChoice } from './venue';
 
 /** The storage bucket for photos and files. Paths start with the event id. */
@@ -54,6 +55,9 @@ export interface EventPatch {
   coordinatorsCanInvite?: boolean;
   status?: 'cancelled' | 'archived' | 'postponed';
   cancelMessage?: string | null;
+  rsvpDeadline?: string | null; // ISO; null clears it (replies close at the start)
+  askPartySize?: boolean;
+  maxExtraGuests?: number | null;
 }
 
 export interface ContactInput {
@@ -86,6 +90,13 @@ export interface ContactGroup {
   contactIds: string[]; // ids from Contact.id
 }
 
+/** The extra detail a guest gives with a yes: adults and kids, or just a number of extra guests. */
+export interface PartyReply {
+  adults?: number;
+  kids?: number;
+  guests?: number;
+}
+
 export interface NewEvent {
   title: string;
   type: EventType;
@@ -98,6 +109,8 @@ export interface NewEvent {
   description?: string; // up to 400 characters
   rsvpDeadline?: string | null; // ISO with offset; null means the RSVP closes at the first start
   showAttendees?: boolean; // false: only admins and coordinators see replies and the attendee list
+  askPartySize?: boolean; // guests say how many adults and kids are coming
+  maxExtraGuests?: number | null; // most people a guest may bring besides themselves
 }
 
 export interface Workspace {
@@ -139,7 +152,7 @@ export interface Workspace {
   /** Admins and coordinators always; other guests only when the event shows attendees. */
   canSeeAttendees: (eventId: string) => boolean;
   /** Answers the invitation for the first function of the event. */
-  respond: (eventId: string, status: 'accepted' | 'maybe' | 'declined') => Promise<string | null>;
+  respond: (eventId: string, status: 'accepted' | 'maybe' | 'declined', party?: PartyReply) => Promise<string | null>;
   /** Admins only (enforced by the database). Returns a link for the invitee. */
   invitePerson: (eventId: string, email: string | null, phone: string | null, name?: string | null) => Promise<{ link?: string; error?: string }>;
   /** Saved contacts not yet invited to this event. */
@@ -220,8 +233,8 @@ async function loadData(): Promise<Data> {
   const [profilesQ, eventsQ, tasksQ, helpersQ, messagesQ, commentsQ, mediaQ, filesQ, scheduleQ, notifQ, contactsQ, invitesQ, groupsQ] = await Promise.all([
     sb.from('profiles').select('id,display_name'),
     sb.from('events').select(
-      'id,title,type,status,created_by,show_attendees,coordinators_can_invite,storage_used_bytes,storage_quota_bytes,event_functions(id,title,starts_at,ends_at,venue_name,address,latitude,longitude,position),' +
-      'event_members(id,user_id,role,left_at,invited_name),rsvps(member_id,function_id,status,needs_reconfirm)',
+      'id,title,type,status,created_by,show_attendees,coordinators_can_invite,ask_party_size,max_extra_guests,rsvp_deadline,time_zone,storage_used_bytes,storage_quota_bytes,event_functions(id,title,starts_at,ends_at,venue_name,address,latitude,longitude,position),' +
+      'event_members(id,user_id,role,left_at,invited_name),rsvps(member_id,function_id,status,needs_reconfirm,guest_count,adults,kids)',
     ).is('deleted_at', null),
     sb.from('tasks').select('id,event_id,title,status,priority,due_date,owner_member_id,blocked_reason,deleted_at,hidden_from_guests').is('deleted_at', null),
     sb.from('task_helpers').select('task_id,member_id'),
@@ -269,6 +282,7 @@ async function loadData(): Promise<Data> {
     const rsvpFor = (memberId: string) =>
       (e.rsvps ?? []).find((r: Row) => r.member_id === memberId && r.function_id === main?.id)?.status as Rsvp | undefined;
     const type: EventType = EVENT_TYPES.includes(e.type) ? e.type : 'other';
+    const rsvpRow = (memberId: string) => (e.rsvps ?? []).find((r: Row) => r.member_id === memberId && r.function_id === main?.id);
     const reconfirmFor = (memberId: string) =>
       (e.rsvps ?? []).find((r: Row) => r.member_id === memberId && r.function_id === main?.id)?.needs_reconfirm === true;
     const members = (e.event_members ?? [])
@@ -279,6 +293,9 @@ async function loadData(): Promise<Data> {
         role: (m.role === 'guest' ? 'member' : m.role) as MemberRole,
         rsvp: rsvpFor(m.id) ?? 'pending',
         needsReconfirm: reconfirmFor(m.id),
+        adults: (rsvpRow(m.id)?.adults as number | null | undefined) ?? null,
+        kids: (rsvpRow(m.id)?.kids as number | null | undefined) ?? null,
+        guests: Number(rsvpRow(m.id)?.guest_count ?? 0),
       }));
     return {
       id: e.id,
@@ -296,6 +313,10 @@ async function loadData(): Promise<Data> {
       createdBy: (e.created_by as string | null) ?? null,
       showAttendees: e.show_attendees !== false,
       coordinatorsCanInvite: e.coordinators_can_invite === true,
+      askPartySize: e.ask_party_size === true,
+      maxExtraGuests: (e.max_extra_guests as number | null) ?? null,
+      rsvpDeadline: (e.rsvp_deadline as string | null) ?? null,
+      timeZone: e.time_zone as string | undefined,
       storageUsedBytes: Number(e.storage_used_bytes ?? 0),
       storageQuotaBytes: Number(e.storage_quota_bytes ?? 0),
       members,
@@ -369,13 +390,21 @@ async function loadData(): Promise<Data> {
     title: s.title,
   }));
 
-  const notices: Notice[] = (notifQ.data as Row[]).map((n) => ({
-    id: n.id,
-    text: (n.data?.text as string) || `${String(n.type).replace(/_/g, ' ')}`,
-    link: n.link,
-    read: n.read_at !== null,
-    day: String(n.created_at).slice(0, 10),
-  }));
+  const eventTitles = new Map<string, string>((eventsQ.data as Row[]).map((e) => [e.id as string, e.title as string]));
+  const notices: Notice[] = (notifQ.data as Row[]).map((n) => {
+    const d = describeAlert(String(n.type), (n.data ?? {}) as Record<string, unknown>);
+    const eventTitle = (n.event_id && eventTitles.get(n.event_id)) || (n.data?.title as string) || '';
+    return {
+      id: n.id,
+      kind: d.kind,
+      eventTitle,
+      detail: d.detail,
+      text: [d.kind, eventTitle, d.detail].filter(Boolean).join(' – '),
+      link: n.link,
+      read: n.read_at !== null,
+      day: String(n.created_at).slice(0, 10),
+    };
+  });
 
   return { profiles, events, tasks, messages, notices, photos, files, schedule, comments, memberIds, memberUser, contacts, invitedKeys, contactGroups };
 }
@@ -508,10 +537,10 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
       return role === 'admin' || role === 'coordinator' || e.showAttendees !== false;
     },
 
-    respond: async (eventId, status) => {
+    respond: async (eventId, status, party) => {
       const fn = await sb.from('event_functions').select('id').eq('event_id', eventId).order('position').limit(1).single();
       if (fn.error) return fn.error.message;
-      const r = await sb.rpc('respond_rsvp', { p_function: fn.data.id, p_status: status, p_guest_count: 0 });
+      const r = await sb.rpc('respond_rsvp', { p_function: fn.data.id, p_status: status, p_guest_count: party?.guests ?? 0, p_adults: party?.adults ?? null, p_kids: party?.kids ?? null });
       if (r.error) return r.error.message;
       await reload();
       return null;
@@ -609,6 +638,9 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
       if (patch.coordinatorsCanInvite !== undefined) row.coordinators_can_invite = patch.coordinatorsCanInvite;
       if (patch.status !== undefined) row.status = patch.status;
       if (patch.cancelMessage !== undefined) row.cancel_message = patch.cancelMessage;
+      if (patch.rsvpDeadline !== undefined) row.rsvp_deadline = patch.rsvpDeadline;
+      if (patch.askPartySize !== undefined) row.ask_party_size = patch.askPartySize;
+      if (patch.maxExtraGuests !== undefined) row.max_extra_guests = patch.maxExtraGuests;
       return run(sb.from('events').update(row).eq('id', eventId));
     },
 
@@ -710,6 +742,8 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
         p_longitude: input.venueLongitude ?? null,
         p_rsvp_deadline: input.rsvpDeadline ?? null,
         p_show_attendees: input.showAttendees ?? true,
+        p_ask_party_size: input.askPartySize ?? false,
+        p_max_extra_guests: input.maxExtraGuests ?? null,
       });
       if (error) return { error: error.message };
       await reload();

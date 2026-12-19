@@ -22,6 +22,11 @@ export interface Member {
   rsvp: Rsvp;
   /** True after an admin changed the date: this person should confirm their reply again. */
   needsReconfirm?: boolean;
+  /** Adults (including the person) and kids, when the event asked. */
+  adults?: number | null;
+  kids?: number | null;
+  /** People besides the person who replied. */
+  guests?: number;
 }
 
 /** Alphabetical order for names, ignoring case and accents. Use it for every list of people. */
@@ -51,6 +56,13 @@ export interface EventItem {
   createdBy?: string | null; // profile id of the event creator; null if their account was deleted
   showAttendees?: boolean; // false: only admins and coordinators see replies and the attendee list
   coordinatorsCanInvite?: boolean;
+  /** Guests say how many adults and kids are coming when they reply yes. */
+  askPartySize?: boolean;
+  /** The most people a guest may bring besides themselves; null or missing means no limit. */
+  maxExtraGuests?: number | null;
+  /** Last moment to reply (end of the deadline day); null means the start. */
+  rsvpDeadline?: string | null;
+  timeZone?: string;
   storageUsedBytes?: number; // bytes used by photos and files in this event
   storageQuotaBytes?: number; // the event's storage limit
   members: Member[];
@@ -79,6 +91,12 @@ export interface Message {
 
 export interface Notice {
   id: string;
+  /** Short name of what the alert is about, for example "Task assigned". */
+  kind: string;
+  /** The event the alert belongs to, when known. */
+  eventTitle: string;
+  /** A line of detail, for example the task name. May be empty. */
+  detail: string;
   text: string;
   link: string;
   read: boolean;
@@ -128,6 +146,11 @@ export function today(): string {
 }
 
 export const memberCount = (e: EventItem, rsvp: Rsvp) => e.members.filter((m) => m.rsvp === rsvp).length;
+
+/** A deadline as a day, for example "Sat, Dec 20". */
+export function formatDeadline(iso: string) {
+  return new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
 
 export function formatWhen(iso: string) {
   return new Date(iso).toLocaleString('en-US', {

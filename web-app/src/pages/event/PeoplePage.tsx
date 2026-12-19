@@ -5,6 +5,7 @@ import { AVATAR_TINTS, byName, initials, type MemberRole, type Rsvp } from '../.
 import { useSession } from '../../lib/session';
 import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
+import { partyText, partyTotals } from '../../lib/party';
 
 const GROUPS: { rsvp: Rsvp; label: string; chip: string }[] = [
   { rsvp: 'accepted', label: 'Yes', chip: 'chip-green' },
@@ -29,6 +30,7 @@ interface Row {
   userId?: string; // only for people with an account
   invitee?: boolean; // guest without an account
   named?: boolean; // invitees: whether an admin or the inviter has given a name
+  party?: string; // for example "2 adults, 2 kids"; shown to admins and coordinators only
 }
 
 /** Admins can add or change the name of a guest who has no account. */
@@ -80,6 +82,8 @@ export default function PeoplePage() {
   const isAdmin = myRole(id) === 'admin';
   // Guests see the list only when the event shows attendees; admins and coordinators always do.
   const canSeeAttendees = seeAttendees(id);
+  const seesParty = myRole(id) === 'admin' || myRole(id) === 'coordinator';
+  const totals = partyTotals(event);
 
   const rows: Row[] = [
     ...event.members.map((m) => ({
@@ -88,6 +92,7 @@ export default function PeoplePage() {
       role: m.role,
       rsvp: m.rsvp,
       userId: m.userId,
+      party: m.rsvp === 'accepted' ? partyText(m) : '',
     })),
     ...event.invitees.map((i) => ({ key: i.memberId, name: i.name || 'Guest', role: i.role, rsvp: i.rsvp, invitee: true, named: i.name !== '' })),
   ]; // names only; unnamed guests show as "Guest" until an admin adds a name
@@ -133,6 +138,14 @@ export default function PeoplePage() {
           </button>
         </section>
       )}
+      {canSeeAttendees && totals.people > 0 && (
+        <section className="card stack" aria-label="Expected people">
+          <p>
+            <strong>{totals.people}</strong> {totals.people === 1 ? 'person' : 'people'} expected
+            {event.askPartySize && <> · {totals.adults} {totals.adults === 1 ? 'adult' : 'adults'}, {totals.kids} {totals.kids === 1 ? 'kid' : 'kids'}</>}
+          </p>
+        </section>
+      )}
       {!canSeeAttendees && (
         <>
           <p className="card small muted">The organisers have hidden the guest list. You can see the organisers and yourself.</p>
@@ -172,6 +185,7 @@ export default function PeoplePage() {
                       {m.name}
                       {m.role !== 'member' && <span className="chip chip-soft" style={{ marginLeft: '0.5rem', background: 'var(--soft)' }}>{m.role}</span>}
                       {!m.userId && <span className="small muted" style={{ marginLeft: '0.5rem' }}>invited, no account yet</span>}
+                      {seesParty && m.party && <span className="small muted" style={{ marginLeft: '0.5rem' }}>{m.party}</span>}
                     </span>
                     {m.invitee && isAdmin && (
                       <InviteeName memberId={m.key} name={m.named ? m.name : ''} save={setInviteeName} />

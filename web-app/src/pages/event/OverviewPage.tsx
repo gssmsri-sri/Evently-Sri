@@ -1,23 +1,22 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { AVATAR_TINTS, byName, daysUntil, formatWhen, initials, isOverdue, memberCount, TINT, type Rsvp } from '../../lib/model';
+import { partyTotals } from '../../lib/party';
+import { AVATAR_TINTS, byName, daysUntil, formatWhen, formatDeadline, initials, isOverdue, memberCount, TINT, type Rsvp } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
 import { useSession } from '../../lib/session';
+import { ReplyCard } from '../../components/ReplyCard';
+import { ConflictNotice } from '../../components/ConflictNotice';
+import { conflictsFor } from '../../lib/overlap';
+import type { PartyReply } from '../../lib/workspace';
 import { downloadIcs } from '../../lib/calendar';
 import { NotFoundInline } from '../NotFoundPage';
-
-const REPLIES: { value: Exclude<Rsvp, 'pending'>; label: string }[] = [
-  { value: 'accepted', label: 'Yes' },
-  { value: 'maybe', label: 'Maybe' },
-  { value: 'declined', label: 'No' },
-];
 
 /** S07: countdown, RSVP counts, task progress and needs-attention items, in one glance. */
 export default function OverviewPage() {
   const { id = '' } = useParams();
   const { user } = useSession();
-  const { eventById, tasksFor, profileById, myRole, myRsvp, respond, canSeeAttendees: seeAttendees } = useWorkspace();
+  const { events, eventById, tasksFor, profileById, myRole, myRsvp, respond, canSeeAttendees: seeAttendees } = useWorkspace();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const event = eventById(id);
@@ -31,6 +30,9 @@ export default function OverviewPage() {
   const days = daysUntil(event.startsAt);
   const isAdmin = myRole(id) === 'admin';
   const reply = myRsvp(id);
+  const myMember = event.members.find((m) => m.userId === user?.id);
+  const conflicts = event.status === 'active' || event.status === 'postponed' ? conflictsFor(event, events, user?.id ?? '') : [];
+  const totals = partyTotals(event);
   const needsReconfirm = event.members.find((m) => m.userId === user?.id)?.needsReconfirm === true;
   const postponed = event.status === 'postponed';
   // Coordinators cannot change their reply; an admin has to remove the role first.
@@ -38,12 +40,12 @@ export default function OverviewPage() {
   // Guest list: always visible to admins and coordinators; to others only when the event shows attendees.
   const canSeeAttendees = seeAttendees(id);
 
-  const answer = async (value: Exclude<Rsvp, 'pending'>) => {
+  const answer = async (value: Exclude<Rsvp, 'pending'>, party?: PartyReply) => {
     setBusy(true);
     setError('');
-    const err = await respond(id, value);
+    const err = await respond(id, value, party);
     setBusy(false);
-    if (err) setError(err);
+    return err;
   };
 
   return (
@@ -82,24 +84,19 @@ export default function OverviewPage() {
           {locked ? (
             <p className="small muted">You are a coordinator for this event, so your reply is locked. Ask an admin if you need to change it.</p>
           ) : (
-            <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
-                {REPLIES.map((r) => (
-                  <button
-                    key={r.value}
-                    type="button"
-                    aria-pressed={reply === r.value}
-                    className={`btn ${reply === r.value ? 'btn-primary' : 'btn-secondary'}`}
-                    disabled={busy}
-                    onClick={() => void answer(r.value)}
-                  >
-                    {r.label}
-                  </button>
-                ))}
-              </div>
+            <ReplyCard
+              current={reply}
+              askParty={event.askPartySize === true}
+              maxExtra={event.maxExtraGuests ?? null}
+              saved={{ adults: myMember?.adults, kids: myMember?.kids, guests: myMember?.guests }}
+              disabled={busy}
+              onSubmit={answer}
+            >
               {reply === 'pending' && <p className="small muted">You have not replied yet.</p>}
-            </>
+              {event.rsvpDeadline && <p className="small muted">Reply by {formatDeadline(event.rsvpDeadline)}.</p>}
+            </ReplyCard>
           )}
+          <ConflictNotice conflicts={conflicts} />
           {error && <p className="field-error" role="alert">{error}</p>}
         </section>
       )}
@@ -131,6 +128,12 @@ export default function OverviewPage() {
             <strong>{pending}</strong> pending ·{' '}
             <strong>{memberCount(event, 'declined')}</strong> declined
           </p>
+          {totals.people > 0 && (
+            <p className="small">
+              <strong>{totals.people}</strong> {totals.people === 1 ? 'person' : 'people'} expected
+              {event.askPartySize && totals.counted > 0 && <> ({totals.adults} {totals.adults === 1 ? 'adult' : 'adults'}, {totals.kids} {totals.kids === 1 ? 'kid' : 'kids'})</>}
+            </p>
+          )}
           <div className="avatar-row" aria-hidden>
             {event.members
               .filter((m) => m.rsvp === 'accepted')

@@ -5,6 +5,8 @@ import type { EventType } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
 import { EMPTY_VENUE, type VenueChoice } from '../../lib/venue';
 import { VenueSearch } from '../../components/VenueSearch';
+import { GuestOptions, parseLimit } from '../../components/GuestOptions';
+import { dateToDeadline, dayOf, todayDate } from '../../lib/deadline';
 
 type Step = 1 | 2 | 3;
 const TYPES: { label: string; value: EventType }[] = [
@@ -35,6 +37,9 @@ export default function CreateEventPage() {
   const [end, setEnd] = useState('');
   const [rsvpDeadline, setRsvpDeadline] = useState('');
   const [showAttendees, setShowAttendees] = useState(true);
+  const [askParty, setAskParty] = useState(false);
+  const [limitOn, setLimitOn] = useState(false);
+  const [limit, setLimit] = useState('2');
   const [venue, setVenue] = useState<VenueChoice>(EMPTY_VENUE);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -54,10 +59,11 @@ export default function CreateEventPage() {
       if (startAt.getTime() < Date.now()) return setError('The start must be in the future.');
       if (end && new Date(end).getTime() <= startAt.getTime()) return setError('The end must be after the start.');
       if (rsvpDeadline) {
-        const deadline = new Date(rsvpDeadline);
-        if (deadline.getTime() < Date.now()) return setError('The RSVP deadline must be in the future.');
-        if (deadline.getTime() >= startAt.getTime()) return setError('The RSVP deadline must be before the start.');
+        if (rsvpDeadline < todayDate()) return setError('The RSVP deadline cannot be in the past.');
+        if (rsvpDeadline > dayOf(start)) return setError('The RSVP deadline must be on or before the day of the event.');
       }
+      const lim = parseLimit(limitOn, limit);
+      if (lim.error) return setError(lim.error);
     }
     setError('');
     setStep((s) => (s < 3 ? ((s + 1) as Step) : s));
@@ -73,8 +79,10 @@ export default function CreateEventPage() {
       description: description.trim(),
       startsAt: new Date(start).toISOString(),
       endsAt: end ? new Date(end).toISOString() : undefined,
-      rsvpDeadline: rsvpDeadline ? new Date(rsvpDeadline).toISOString() : null,
+      rsvpDeadline: dateToDeadline(rsvpDeadline),
       showAttendees,
+      askPartySize: askParty,
+      maxExtraGuests: parseLimit(limitOn, limit).value,
       venueName: venue.name.trim(),
       venueAddress: venue.address.trim(),
       venueLatitude: venue.latitude,
@@ -143,16 +151,17 @@ export default function CreateEventPage() {
               <span className="small muted">Must be after the start.</span>
             </label>
             <label className="field">
-              RSVP deadline (optional)
+              Reply by (optional)
               <input
-                type="datetime-local"
-                min={now}
-                max={start || undefined}
+                type="date"
+                min={todayDate()}
+                max={start ? dayOf(start) : undefined}
                 value={rsvpDeadline}
                 onChange={(e) => setRsvpDeadline(e.target.value)}
               />
-              <span className="small muted">Guests can reply until this time. Leave empty to close replies at the start.</span>
+              <span className="small muted">Guests can reply until the end of this day. Leave empty to close replies at the start.</span>
             </label>
+            <GuestOptions askParty={askParty} onAskParty={setAskParty} limitOn={limitOn} onLimitOn={setLimitOn} limit={limit} onLimit={setLimit} />
             <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '0.5rem' }}>
               <legend style={{ fontWeight: 600, marginBottom: '0.5rem' }}>Who can see the guest list?</legend>
               <label style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', minHeight: '2.75rem' }}>
@@ -175,7 +184,8 @@ export default function CreateEventPage() {
             <dt className="muted">Description</dt><dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{description.trim() || '—'}</dd>
             <dt className="muted">Starts</dt><dd style={{ margin: 0 }}>{start ? start.replace('T', ' ') : '—'}</dd>
             <dt className="muted">Ends</dt><dd style={{ margin: 0 }}>{end ? end.replace('T', ' ') : '—'}</dd>
-            <dt className="muted">RSVP by</dt><dd style={{ margin: 0 }}>{rsvpDeadline ? rsvpDeadline.replace('T', ' ') : 'Until the start'}</dd>
+            <dt className="muted">RSVP by</dt><dd style={{ margin: 0 }}>{rsvpDeadline || 'Until the start'}</dd>
+            <dt className="muted">Guest numbers</dt><dd style={{ margin: 0 }}>{askParty ? 'Asks for adults and kids' : 'Not asked'}{limitOn ? `, up to ${limit} extra per guest` : ''}</dd>
             <dt className="muted">Venue</dt><dd style={{ margin: 0 }}>{venue.name ? `${venue.name}${venue.address ? `, ${venue.address}` : ''}` : '—'}</dd>
             <dt className="muted">Attendees</dt><dd style={{ margin: 0 }}>{showAttendees ? 'Shown to everyone' : 'Only admins and coordinators'}</dd>
           </dl>
