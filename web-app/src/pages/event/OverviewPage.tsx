@@ -53,18 +53,19 @@ export default function OverviewPage() {
       <section className={`hero ${TINT[event.type]}`} style={{ border: '1px solid var(--line)' }}>
         <p className="small">{days === 0 ? 'Today' : days > 0 ? `In ${days} days` : 'Past'} · {formatWhen(event.startsAt)}</p>
         <p>{event.venueName}{event.venueAddress ? `, ${event.venueAddress}` : ''}</p>
-        <button type="button" className="btn btn-secondary" style={{ justifySelf: 'start', minHeight: '2.25rem' }} onClick={() => downloadIcs(event)}>
-          Add to calendar (.ics)
-        </button>
-        <a
-          className="btn btn-secondary"
-          style={{ justifySelf: 'start' }}
-          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.venueName} ${event.venueAddress}`)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Open map
-        </a>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <button type="button" className="btn btn-secondary" style={{ minHeight: '2.25rem' }} onClick={() => downloadIcs(event)}>
+            Add to calendar (.ics)
+          </button>
+          <a
+            className="btn btn-secondary"
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.venueName} ${event.venueAddress}`)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open map
+          </a>
+        </div>
       </section>
 
       {postponed && (

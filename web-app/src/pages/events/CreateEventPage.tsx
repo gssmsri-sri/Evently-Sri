@@ -90,7 +90,7 @@ export default function CreateEventPage() {
     });
     setBusy(false);
     if (res.error) return setError(res.error);
-    if (res.id) navigate(ROUTES.event(res.id));
+    if (res.id) navigate(ROUTES.eventPeople(res.id));
   };
 
   return (

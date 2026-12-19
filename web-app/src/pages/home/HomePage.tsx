@@ -197,11 +197,6 @@ export default function HomePage() {
         </section>
       )}
 
-      {events.length > 0 && (
-        <div>
-          <Link to={ROUTES.createEvent} className="btn btn-primary">+ Create event</Link>
-        </div>
-      )}
     </div>
   );
 }
