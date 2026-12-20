@@ -10,6 +10,8 @@ import type { Comment, FileItem, Photo, ScheduleItem } from './model';
 import { MAX_UPLOAD_BYTES, stripImage } from './media';
 import { describeAlert } from './alerts';
 import type { VenueChoice } from './venue';
+import { AppShellSkeleton } from '../app/AppLayout';
+import { EmptyState } from '../components/EmptyState';
 
 /** Turns a storage or database error from an upload into words a guest can act on. */
 function uploadError(message: string): string {
@@ -23,10 +25,7 @@ function uploadError(message: string): string {
 /** The storage bucket for photos and files. Paths start with the event id. */
 const BUCKET = 'event-media';
 
-const TYPE_EMOJI: Record<EventType, string> = {
-  birthday: '🎂', wedding: '💍', housewarming: '🏠', trip: '✈️', party: '🎉', other: '✨',
-};
-const EVENT_TYPES = Object.keys(TYPE_EMOJI) as EventType[];
+const EVENT_TYPES: EventType[] = ['birthday', 'wedding', 'housewarming', 'trip', 'party', 'other'];
 const MEDIA_TINTS = ['#ffd8a8', '#fcc2d7', '#b2f2e6', '#d0bfff', '#a5d8ff'];
 
 /** Which alerts each checkbox on the profile page controls. */
@@ -312,7 +311,6 @@ async function loadData(): Promise<Data> {
       id: e.id,
       title: e.title,
       type,
-      emoji: TYPE_EMOJI[type],
       startsAt: main?.starts_at ?? '',
       endsAt: main?.ends_at ?? main?.starts_at ?? '',
       venueName: main?.venue_name ?? '',
@@ -864,13 +862,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   if (error) {
     return (
-      <section className="card empty stack" style={{ justifyItems: 'center' }}>
-        <p role="alert">We could not load your events: {error}</p>
-        <button type="button" className="btn btn-primary" onClick={() => void reload()}>Try again</button>
-      </section>
+      <div className="center-page">
+        <EmptyState
+          icon="alert"
+          tint="rose"
+          title="We could not load your events"
+          text={error}
+          action={<button type="button" className="btn btn-primary" onClick={() => void reload()}>Try again</button>}
+        />
+      </div>
     );
   }
-  if (!value) return <p className="muted">Loading your events…</p>;
+  if (!value) return <AppShellSkeleton />;
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
 

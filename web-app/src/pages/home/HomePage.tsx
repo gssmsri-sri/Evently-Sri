@@ -7,6 +7,8 @@ import {
 } from '../../lib/model';
 import { useSession } from '../../lib/session';
 import { useWorkspace } from '../../lib/workspace';
+import { EventTypeIcon } from '../../components/Icon';
+import { EmptyState, InlineEmpty } from '../../components/EmptyState';
 
 function NextEvent({ event }: { event: EventItem }) {
   const { profileById, canSeeAttendees } = useWorkspace();
@@ -17,7 +19,7 @@ function NextEvent({ event }: { event: EventItem }) {
   return (
     <Link to={ROUTES.event(event.id)} className={`card-link hero ${TINT[event.type]}`} style={{ border: '1px solid var(--line)' }}>
       <span className="chip" style={{ justifySelf: 'start', background: 'var(--card)' }}>{event.type}</span>
-      <h2>{event.emoji} {event.title}</h2>
+      <h2 className="title-with-icon"><EventTypeIcon type={event.type} /><span className="title-with-icon__text">{event.title}</span></h2>
       <p className="muted">{formatWhen(event.startsAt)} · {event.venueName}</p>
       <div className="task-row">
         <span className="avatar-row" aria-hidden>
@@ -111,10 +113,12 @@ function MyOpenTasks({ tasks, events, userId }: { tasks: Task[]; events: EventIt
         </label>
       </div>
 
-      <div className="card" style={{ display: 'grid', gap: '0.75rem', alignContent: 'start', minHeight: '17rem' }}>
-        {shown.length === 0 && <p className="muted">{mine.length === 0 ? 'Nothing assigned to you.' : 'No tasks match these filters.'}</p>}
+      <div className="card zebra" style={{ display: 'grid', alignContent: 'start', minHeight: '17rem', padding: 0 }}>
+        {shown.length === 0 && (mine.length === 0
+          ? <InlineEmpty icon="tasks" title="Nothing assigned to you" text="When someone gives you a task, it shows up here." />
+          : <InlineEmpty icon="sliders" tint="sky" title="No tasks match these filters" text="Try a different event or status." />)}
         {shown.map((t) => (
-          <Link key={t.id} to={ROUTES.eventTask(t.eventId, t.id)} className="task-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <Link key={t.id} to={ROUTES.eventTask(t.eventId, t.id)} className="task-row zebra-row" style={{ textDecoration: 'none', color: 'inherit' }}>
             <span style={{ minWidth: 0 }}>
               <strong style={{ display: 'block', overflowWrap: 'anywhere' }}>{t.title}</strong>
               <span className="small muted">{titleOf(t.eventId)} · {t.dueDate ? `Due ${t.dueDate}` : 'No due date'}</span>
@@ -163,10 +167,8 @@ export default function HomePage() {
             <h2 id="next-event">Next event</h2>
           </div>
           {next ? <NextEvent event={next} /> : (
-            <div className="card empty">
-              <p>No events yet. Plan your first one.</p>
-              <Link to={ROUTES.createEvent} className="btn btn-primary" style={{ marginTop: '1rem' }}>Create event</Link>
-            </div>
+            <EmptyState icon="calendar" title="No plans yet? Let's fix that" text="Create your first event and invite your people. It only takes a minute."
+              action={<Link to={ROUTES.createEvent} className="btn btn-primary">Create an event</Link>} />
           )}
         </section>
 
@@ -179,7 +181,7 @@ export default function HomePage() {
           <div className="card-link stack" style={{ gap: '0.5rem' }}>
             {invitations.map((e) => (
               <Link key={e.id} to={ROUTES.event(e.id)} className="card task-row" style={{ textDecoration: 'none' }}>
-                <span>{e.emoji} {e.title}<span className="small muted" style={{ display: 'block' }}>{formatWhen(e.startsAt)}</span></span>
+                <span className="icon-text"><EventTypeIcon type={e.type} /><span><span>{e.title}</span><span className="small muted" style={{ display: 'block' }}>{formatWhen(e.startsAt)}</span></span></span>
                 <span className="btn btn-primary" style={{ minHeight: '2.25rem' }}>Reply</span>
               </Link>
             ))}

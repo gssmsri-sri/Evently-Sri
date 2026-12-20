@@ -6,6 +6,8 @@ import { useSession } from '../../lib/session';
 import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
+import { EmptyState } from '../../components/EmptyState';
+import { Icon } from '../../components/Icon';
 
 type Filter = 'All' | 'Mine' | 'Overdue' | 'Blocked';
 const FILTERS: Filter[] = ['All', 'Mine', 'Overdue', 'Blocked'];
@@ -119,6 +121,7 @@ export default function TasksPage() {
 
       {canAdd && adding && (
         <form className="card stack" onSubmit={save} aria-label="New task">
+          <h3 className="form-section__title"><Icon name="tasks" /> New task</h3>
           <label className="field">
             Task
             <input autoFocus required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Confirm cake order" />
@@ -200,7 +203,7 @@ export default function TasksPage() {
           })}
         </div>
       ) : list.length === 0 ? (
-        <div className="card empty"><p>No tasks match this filter.</p></div>
+        <EmptyState icon="tasks" tint="mint" title="No tasks match this filter" text="Try another filter, or add a task." />
       ) : (
         <ul className="grid-2" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
           {list.map((t) => (

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { TINT, formatWhen, memberCount, daysUntil, type EventItem } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
+import { EventTypeIcon } from '../../components/Icon';
+import { EmptyState } from '../../components/EmptyState';
 
 type Filter = 'Upcoming' | 'Drafts' | 'Past';
 const FILTERS: Filter[] = ['Upcoming', 'Drafts', 'Past'];
@@ -42,16 +44,19 @@ export default function EventsPage() {
       </div>
 
       {list.length === 0 ? (
-        <div className="card empty">
-          <p>No {filter.toLowerCase()} events.</p>
-        </div>
+        <EmptyState
+          icon="calendar"
+          title={`No ${filter.toLowerCase()} events`}
+          text={filter === 'Upcoming' ? 'Create an event and invite your people.' : undefined}
+          action={filter === 'Upcoming' ? <Link to={ROUTES.createEvent} className="btn btn-primary">Create an event</Link> : undefined}
+        />
       ) : (
         <ul className="grid-3" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
           {list.map((e) => (
             <li key={e.id}>
               <Link to={ROUTES.event(e.id)} className={`card-link card ${TINT[e.type]}`} style={{ display: 'grid', gap: '0.5rem', height: '100%' }}>
                 <span className="chip" style={{ justifySelf: 'start', background: 'var(--card)' }}>{e.type}</span>
-                <h2>{e.emoji} {e.title}</h2>
+                <h2 className="title-with-icon"><EventTypeIcon type={e.type} /><span className="title-with-icon__text">{e.title}</span></h2>
                 <p className="small">{formatWhen(e.startsAt)}</p>
                 <p className="small muted">{e.venueName}{canSeeAttendees(e.id) ? ` · ${memberCount(e, 'accepted')} going` : ''}</p>
               </Link>

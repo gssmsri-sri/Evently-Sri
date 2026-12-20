@@ -3,6 +3,8 @@ import { formatWhen } from '../lib/model';
 import { useWorkspace } from '../lib/workspace';
 import { ROUTES } from './routes';
 import { NotFoundInline } from '../pages/NotFoundPage';
+import { EventTypeIcon, Icon } from '../components/Icon';
+import { EventMenu } from '../components/EventMenu';
 
 /**
  * Shared frame for every screen inside one event: header, tabs, and the event menu.
@@ -26,24 +28,15 @@ export function EventLayout() {
   return (
     <div>
       <div className="event-header">
-        <NavLink to={ROUTES.events} className="back" aria-label="Back to events">←</NavLink>
+        <NavLink to={ROUTES.events} className="back" aria-label="Back to events"><Icon name="back" /></NavLink>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <h1 style={{ fontSize: '1.25rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            <span aria-hidden>{event.emoji} </span>
-            {event.title}
+          <h1 className="title-with-icon" style={{ fontSize: '1.25rem' }}>
+            <EventTypeIcon type={event.type} />
+            <span className="title-with-icon__text">{event.title}</span>
           </h1>
           <p className="small muted">{formatWhen(event.startsAt)} · {event.venueName}</p>
         </div>
-        {isAdmin && (
-          <details style={{ position: 'relative' }}>
-            <summary className="back" aria-label="Event menu" style={{ listStyle: 'none', cursor: 'pointer' }}>⋮</summary>
-            <div className="card" style={{ position: 'absolute', right: 0, top: '3rem', display: 'grid', gap: '0.25rem', minWidth: '10rem', padding: '0.5rem', zIndex: 10 }}>
-              <NavLink to={ROUTES.eventFiles(id)}>📁 Files</NavLink>
-              <NavLink to={ROUTES.eventSettings(id)}>⚙️ Settings</NavLink>
-              <NavLink to={ROUTES.eventWrapUp(id)}>✅ Event Summary</NavLink>
-            </div>
-          </details>
-        )}
+        {isAdmin && <EventMenu eventId={id} />}
       </div>
 
       <nav className="event-tabs" aria-label="Event">

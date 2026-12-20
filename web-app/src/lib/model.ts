@@ -44,7 +44,6 @@ export interface EventItem {
   id: string;
   title: string;
   type: EventType;
-  emoji: string;
   startsAt: string; // ISO with offset
   endsAt: string;
   venueName: string;

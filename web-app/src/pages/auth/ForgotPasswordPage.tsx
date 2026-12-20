@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { useSession } from '../../lib/session';
+import { AuthLogo } from '../../components/AuthLogo';
 
 /** Asks for an email address and sends a reset link. The reply is the same whether or not an account exists. */
 export default function ForgotPasswordPage() {
@@ -26,7 +27,7 @@ export default function ForgotPasswordPage() {
     <div className="center-page">
       <div className="auth-card">
         <div style={{ textAlign: 'center', display: 'grid', justifyItems: 'center', gap: '0.5rem' }}>
-          <img src="/logo.svg" alt="" style={{ width: '3rem', height: '3rem' }} />
+          <AuthLogo />
           <h1>Reset your password</h1>
           <p className="muted">Enter your email and we will send you a link to choose a new password.</p>
         </div>

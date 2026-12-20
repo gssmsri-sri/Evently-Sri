@@ -6,6 +6,8 @@ import { useWorkspace } from '../../lib/workspace';
 import { MentionInput, mentionedUserIds, type Mentionable } from '../../components/MentionInput';
 import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { NotFoundInline } from '../NotFoundPage';
+import { Icon } from '../../components/Icon';
+import { InlineEmpty } from '../../components/EmptyState';
 
 /** S11: event chat. Messages are read from and saved to the database. Type @ to mention someone. */
 export default function ChatPage() {
@@ -68,7 +70,7 @@ export default function ChatPage() {
   return (
     <div className="chat">
       <ReplyPrompt eventId={id} what="read and send chat messages" />
-      {list.length === 0 && canContribute(id) && <p className="muted">No messages yet. Say hello.</p>}
+      {list.length === 0 && canContribute(id) && <InlineEmpty icon="chat" tint="sky" title="No messages yet" text="Say hello to get the conversation going." />}
       <ol className="chat-thread" aria-label="Messages">
         {list.map((m) => {
           const own = m.authorId === user!.id;
@@ -86,7 +88,7 @@ export default function ChatPage() {
       <div className="chat-dock">
         {showJump && (
           <button type="button" className="jump-latest" onClick={jumpToLatest} aria-label="Jump to latest message">
-            ↓ Latest
+            <Icon name="down" /> Latest
           </button>
         )}
         {error && <p className="field-error" role="alert">{error}</p>}

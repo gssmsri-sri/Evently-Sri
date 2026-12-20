@@ -7,6 +7,8 @@ import { useSession } from '../../lib/session';
 import { MIN_PASSWORD_LENGTH, passwordProblem } from '../../lib/password';
 import { useWorkspace, type NotificationChoices } from '../../lib/workspace';
 import ContactsCard from '../../components/ContactsCard';
+import { SwitchRow } from '../../components/FormParts';
+import { Icon } from '../../components/Icon';
 
 const LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -143,7 +145,7 @@ export default function ProfilePage() {
       </div>
 
       <form className="card stack" onSubmit={save} aria-busy={loading}>
-        <h2>Details</h2>
+        <h2 className="form-section__title"><Icon name="user" /> Details</h2>
         <label className="field">
           Name
           <input value={name} onChange={(e) => { setName(e.target.value); changed(); }} />
@@ -160,20 +162,15 @@ export default function ProfilePage() {
           </select>
         </label>
 
-        <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '0.25rem' }}>
-          <legend style={{ fontWeight: 600, marginBottom: '0.5rem' }}>Notifications</legend>
-          {([
-            ['tasks', 'Task assigned or due'],
-            ['chat', 'Chat and @mentions'],
-            ['reminders', 'Event reminders'],
-            ['email', 'Email summaries'],
-          ] as const).map(([key, label]) => (
-            <label key={key} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', minHeight: '2.75rem' }}>
-              <input type="checkbox" checked={notify[key]} onChange={() => toggle(key)} style={{ width: '1.25rem', height: '1.25rem' }} />
-              {label}
-            </label>
-          ))}
-        </fieldset>
+        <h3 className="form-section__title"><Icon name="bell" /> Notifications</h3>
+        {([
+          ['tasks', 'Task assigned or due'],
+          ['chat', 'Chat and @mentions'],
+          ['reminders', 'Event reminders'],
+          ['email', 'Email summaries'],
+        ] as const).map(([key, label]) => (
+          <SwitchRow key={key} label={label} checked={notify[key]} onChange={() => toggle(key)} />
+        ))}
 
         {error && <p className="field-error" role="alert">{error}</p>}
         {saved && <p role="status" className="chip chip-green" style={{ justifySelf: 'start' }}>Saved</p>}
@@ -187,7 +184,7 @@ export default function ProfilePage() {
       <PasswordCard />
 
       <section className="card stack" aria-labelledby="data-h">
-        <h2 id="data-h">Your data</h2>
+        <h2 id="data-h" className="form-section__title"><Icon name="file" /> Your data</h2>
         <p className="small muted">Get a copy of your profile, events, replies, tasks, messages, uploads and contacts. Photo and file contents are not included, only their details.</p>
         <button type="button" className="btn btn-secondary" style={{ justifySelf: 'start' }} disabled={exporting} onClick={() => void exportData()}>
           {exporting ? 'Building your file…' : 'Download my data (JSON)'}
@@ -196,7 +193,7 @@ export default function ProfilePage() {
       </section>
 
       <section className="card stack card-danger" aria-labelledby="delete-h">
-        <h2 id="delete-h">Delete account</h2>
+        <h2 id="delete-h" className="form-section__title"><Icon name="alert" /> Delete account</h2>
         <p className="small muted">This deletes your sign-in and profile. Messages and photos you posted stay in their events, shown as from a guest. Events you created stay for the other guests. This cannot be undone.</p>
         <label className="field">
           Type DELETE to confirm
@@ -244,7 +241,7 @@ function PasswordCard() {
 
   return (
     <form className="card stack" onSubmit={submit} aria-labelledby="password-h">
-      <h2 id="password-h">Change password</h2>
+      <h2 id="password-h" className="form-section__title"><Icon name="shield" /> Change password</h2>
       <label className="field">
         New password
         <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />

@@ -8,6 +8,7 @@ import { ReplyCard } from '../../components/ReplyCard';
 import { ConflictNotice } from '../../components/ConflictNotice';
 import { loadMyCommitments, overlapping, type Commitment } from '../../lib/overlap';
 import type { PartyReply } from '../../lib/workspace';
+import { Splash } from '../../components/Skeleton';
 
 type Reply = 'accepted' | 'maybe' | 'declined';
 
@@ -77,7 +78,7 @@ export default function InvitationPage() {
   }, [token]);
 
   if (invitation === undefined || !ready) {
-    return <div className="center-page"><p className="muted">Loading the invitation…</p></div>;
+    return <Splash message="Opening your invitation" />;
   }
   if (invitation === null) {
     return (

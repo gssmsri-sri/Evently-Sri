@@ -5,6 +5,8 @@ import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
 import { StorageMeter } from '../../components/StorageMeter';
 import { useUploadQueue } from '../../lib/uploads';
+import { Icon } from '../../components/Icon';
+import { EmptyState } from '../../components/EmptyState';
 
 /** S13: shared files for the event, with name, size, uploader and date. Admins only. */
 export default function FilesPage() {
@@ -64,7 +66,7 @@ export default function FilesPage() {
       )}
 
       {list.length === 0 ? (
-        <div className="card empty"><p>No files yet.</p></div>
+        <EmptyState icon="folder" tint="peach" title="No files yet" text="Upload menus, bookings or tickets to share them here." />
       ) : (
         <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 420 }}>
@@ -80,7 +82,7 @@ export default function FilesPage() {
             <tbody>
               {list.map((f) => (
                 <tr key={f.id} style={{ borderTop: '1px solid var(--line)' }}>
-                  <td style={{ padding: '0.75rem 1rem', fontWeight: 600, overflowWrap: 'anywhere' }}>📄 {f.name}</td>
+                  <td style={{ padding: '0.75rem 1rem', fontWeight: 600, overflowWrap: 'anywhere' }}><span className="icon-text"><Icon name="file" /> {f.name}</span></td>
                   <td>{f.size}</td>
                   <td>{profileById(f.uploaderId)?.displayName}</td>
                   <td>{formatDay(f.date)}</td>

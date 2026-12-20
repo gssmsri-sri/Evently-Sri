@@ -7,6 +7,8 @@ import { StorageMeter } from '../../components/StorageMeter';
 import { useUploadQueue } from '../../lib/uploads';
 import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { PhotoPicker } from '../../components/PhotoPicker';
+import { Icon } from '../../components/Icon';
+import { EmptyState } from '../../components/EmptyState';
 
 /** S12: photo grid with uploader and multi-select. Photos are stored with their location data removed. */
 export default function MemoriesPage() {
@@ -88,7 +90,7 @@ export default function MemoriesPage() {
               <li key={it.id} title={it.error ? `${it.name}: ${it.error}` : it.name} style={{ position: 'relative', width: '3.5rem', height: '3.5rem', borderRadius: '0.5rem', overflow: 'hidden', background: 'var(--soft)', outline: it.status === 'failed' ? '2px solid var(--danger)' : 'none' }}>
                 {it.preview && <img src={it.preview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: it.status === 'done' ? 1 : 0.55 }} />}
                 <span aria-label={it.status} style={{ position: 'absolute', right: 2, bottom: 2, fontSize: '0.75rem', background: '#fff', borderRadius: '999px', padding: '0 0.25rem' }}>
-                  {it.status === 'done' ? '✓' : it.status === 'failed' ? '!' : it.status === 'uploading' ? '…' : ''}
+                  {it.status === 'done' ? <Icon name="check" /> : it.status === 'failed' ? <Icon name="alert" /> : it.status === 'uploading' ? '…' : ''}
                 </span>
               </li>
             ))}
@@ -104,7 +106,7 @@ export default function MemoriesPage() {
       {note && <p role="status" className="small muted">{note}</p>}
 
       {list.length === 0 ? (
-        <div className="card empty"><p>Photos from your event will appear here.</p></div>
+        <EmptyState icon="image" tint="sky" title="No memories yet" text="Photos from your event will appear here." />
       ) : (
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(9rem, 1fr))', gap: '0.75rem' }}>
           {list.map((p, i) => {

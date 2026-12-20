@@ -21,10 +21,32 @@ const PATHS = {
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   eye: <><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  back: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  more: <path d="M12 5h.01M12 12h.01M12 19h.01" strokeWidth="2.6" />,
+  sliders: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
+  checkc: <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  file: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></>,
+  x: <path d="M6 6l12 12M18 6 6 18" />,
+  ban: <><circle cx="12" cy="12" r="9" /><path d="M5.600 5.600l12.800 12.800" /></>,
+  alert: <><path d="M12 4 2.500 20h19z" /><path d="M12 10v4.500M12 17.500v.01" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.500-3.500" /></>,
+  pin: <><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z" /><circle cx="12" cy="10" r="2.500" /></>,
+  shield: <path d="M12 3 4.500 6v5.500c0 4.600 3.100 8 7.500 9.500 4.400-1.500 7.500-4.900 7.500-9.500V6z" />,
+  down: <path d="M12 5v14M6 13l6 6 6-6" />,
   baby: <><circle cx="12" cy="12" r="9" /><path d="M9 14.500c1.700 1.600 4.300 1.600 6 0M9.500 10h.01M14.500 10h.01" /></>,
 } as const;
 
 export type IconName = keyof typeof PATHS;
+
+const TYPE_ICON: Record<string, IconName> = {
+  birthday: 'cake', wedding: 'heart', housewarming: 'house', trip: 'plane', party: 'party', other: 'spark',
+};
+
+/** The icon for an event type (replaces the old per-type emoji). */
+export function EventTypeIcon({ type, className }: { type: string; className?: string }) {
+  return <Icon name={TYPE_ICON[type] ?? 'spark'} className={className} />;
+}
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {
   return (

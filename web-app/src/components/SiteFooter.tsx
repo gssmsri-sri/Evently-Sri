@@ -1,22 +1,27 @@
-import { Link, useLocation } from 'react-router-dom';
-import { useSession } from '../lib/session';
+import { Link } from 'react-router-dom';
 import { ROUTES } from '../app/routes';
 import { COMPANY_NAME } from '../lib/legal';
+import { useSession } from '../lib/session';
 
-/** Footer on every screen: links to the legal pages and the copyright line. */
+/** One footer for every screen: brand, links and the copyright line. */
 export function SiteFooter() {
   const year = new Date().getFullYear();
-  const { user, ready } = useSession();
-  const { pathname } = useLocation();
-  // The landing page has its own footer.
-  if (!user && pathname === ROUTES.home && ready) return null;
+  const { user } = useSession();
   return (
-    <footer className="site-footer">
-      <nav aria-label="Legal" className="site-footer__links">
+    <footer className={`site-footer${user ? ' site-footer--with-nav' : ''}`}>
+      <div className="site-footer__top">
+        <Link to={ROUTES.home} className="site-footer__brand">
+          <img src="/logo.svg" alt="" className="brand-logo" />
+          Event Workspace
+        </Link>
+      </div>
+      <nav aria-label="Footer" className="site-footer__links">
+        {!user && <Link to={ROUTES.login}>Log in</Link>}
+        {!user && <Link to={ROUTES.signup}>Sign up</Link>}
         <Link to={ROUTES.privacy}>Privacy notice</Link>
         <Link to={ROUTES.terms}>Terms</Link>
       </nav>
-      <p className="small muted">© {year} {COMPANY_NAME}. All rights reserved.</p>
+      <small>© {year} {COMPANY_NAME}. All rights reserved.</small>
     </footer>
   );
 }

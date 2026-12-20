@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSession } from '../../lib/session';
 import { ROUTES } from '../../app/routes';
+import { Splash } from '../../components/Skeleton';
+import { AuthLogo } from '../../components/AuthLogo';
 
 /** S01: sign in with email and password (Supabase Auth). */
 export default function LoginPage() {
@@ -15,7 +17,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (!ready) return <p className="muted center-page">Loading…</p>;
+  if (!ready) return <Splash />;
   if (user) return <Navigate to={from} replace />;
 
   const submit = async (e: FormEvent) => {
@@ -43,7 +45,7 @@ export default function LoginPage() {
     <div className="center-page">
       <div className="auth-card">
         <div style={{ textAlign: 'center', display: 'grid', justifyItems: 'center', gap: '0.5rem' }}>
-          <img src="/logo.svg" alt="" style={{ width: '3rem', height: '3rem' }} />
+          <AuthLogo />
           <h1>Welcome to Event Workspace</h1>
           <p className="muted">Plan, coordinate and remember your events in one place.</p>
         </div>

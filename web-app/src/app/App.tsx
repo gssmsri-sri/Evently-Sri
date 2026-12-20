@@ -37,7 +37,7 @@ import NotFoundPage from '../pages/NotFoundPage';
 
 export function App() {
   return (
-    <>
+    <div className="site-root">
     <Routes>
       {/* Public: no sign-in needed */}
       <Route path="/login" element={<LoginPage />} />
@@ -74,6 +74,6 @@ export function App() {
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
     <SiteFooter />
-    </>
+    </div>
   );
 }

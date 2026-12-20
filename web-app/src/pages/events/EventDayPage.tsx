@@ -5,6 +5,8 @@ import { useParams } from 'react-router-dom';
 import { AVATAR_TINTS, byName, daysUntil, formatWhen, initials, isOverdue, memberCount, today } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
+import { EventTypeIcon, Icon } from '../../components/Icon';
+import { InlineEmpty } from '../../components/EmptyState';
 
 /** S18 (R2): on-the-day view. "Share moment" uploads a photo to the event's memories. */
 export default function EventDayPage() {
@@ -28,17 +30,17 @@ export default function EventDayPage() {
     <div className="stack" style={{ maxWidth: 720 }}>
       <section className="hero tint-mint" style={{ border: '1px solid var(--line)' }}>
         <p className="small">{days === 0 ? 'Today' : days > 0 ? `In ${days} days` : 'Past'} · {formatWhen(event.startsAt)}</p>
-        <h1>{event.emoji} {event.title}</h1>
+        <h1 className="title-with-icon"><EventTypeIcon type={event.type} /><span className="title-with-icon__text">{event.title}</span></h1>
         <p><strong>{headcount}</strong> expected</p>
       </section>
 
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <section className="card stack" aria-labelledby="urgent-h">
           <h2 id="urgent-h">Urgent tasks</h2>
-          {urgent.length === 0 && <p className="muted">Nothing urgent.</p>}
+          {urgent.length === 0 && <InlineEmpty icon="checkc" title="Nothing urgent" />}
           {urgent.map((t) => (
             <div key={t.id} className="task-row">
-              <span>{t.status === 'blocked' ? '⛔' : '!'} {t.title}</span>
+              <span className="icon-text"><Icon name={t.status === 'blocked' ? 'ban' : 'alert'} /> {t.title}</span>
               <span className="small muted">{t.assigneeIds.map((a) => profileById(a)?.displayName.split(' ')[0]).join(', ') || 'Unassigned'}</span>
             </div>
           ))}
@@ -62,7 +64,7 @@ export default function EventDayPage() {
 
       <section className="card stack" aria-labelledby="sched-h">
         <h2 id="sched-h">Schedule</h2>
-        {items.length === 0 && <p className="muted">No schedule yet.</p>}
+        {items.length === 0 && <InlineEmpty icon="clock" tint="peach" title="No schedule yet" />}
         <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.5rem' }}>
           {items.map((s) => (
             <li key={s.id} style={{ display: 'grid', gridTemplateColumns: '6rem 1fr', gap: '0.75rem' }}>

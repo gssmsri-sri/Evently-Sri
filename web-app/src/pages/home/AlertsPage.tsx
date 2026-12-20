@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDay, today } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
+import { EmptyState } from '../../components/EmptyState';
 
 /** S16: alerts grouped by day. Opening an alert or using Mark all read saves it to the database. */
 export default function AlertsPage() {
@@ -39,14 +40,14 @@ export default function AlertsPage() {
       </div>
 
       {error && <p className="field-error" role="alert">{error}</p>}
-      {notices.length === 0 && <div className="card empty"><p>No alerts right now.</p></div>}
+      {notices.length === 0 && <EmptyState icon="bell" tint="rose" title="You're all caught up" text="New replies and task updates will appear here." />}
 
       {days.map((day) => (
         <section key={day} className="stack" aria-label={label(day)}>
           <h2 className="small muted">{label(day)}</h2>
-          <ul className="card" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+          <ul className="card zebra" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
             {notices.filter((n) => n.day === day).map((n) => (
-              <li key={n.id} style={{ borderTop: '1px solid var(--line)' }}>
+              <li key={n.id}>
                 <Link
                   to={n.link}
                   onClick={() => void open(n.id)}

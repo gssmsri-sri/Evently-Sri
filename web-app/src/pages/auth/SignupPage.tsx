@@ -3,6 +3,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { useSession } from '../../lib/session';
 import { MIN_PASSWORD_LENGTH, passwordProblem } from '../../lib/password';
+import { Splash } from '../../components/Skeleton';
+import { AuthLogo } from '../../components/AuthLogo';
 
 /** S02: create an account with name, email and password. Then you can create events. */
 export default function SignupPage() {
@@ -20,7 +22,7 @@ export default function SignupPage() {
   const [checkEmail, setCheckEmail] = useState(false);
   const [agreed, setAgreed] = useState(false);
 
-  if (!ready) return <p className="muted center-page">Loading…</p>;
+  if (!ready) return <Splash />;
   if (user) return <Navigate to={from} replace />;
 
   const submit = async (e: FormEvent) => {
@@ -50,7 +52,7 @@ export default function SignupPage() {
     <div className="center-page">
       <div className="auth-card">
         <div style={{ textAlign: 'center', display: 'grid', justifyItems: 'center', gap: '0.5rem' }}>
-          <img src="/logo.svg" alt="" style={{ width: '3rem', height: '3rem' }} />
+          <AuthLogo />
           <h1>Create your account</h1>
           <p className="muted">Sign up to plan events and invite your friends.</p>
         </div>

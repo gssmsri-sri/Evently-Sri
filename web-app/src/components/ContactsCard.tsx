@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { byName } from '../lib/model';
 import { useWorkspace, type Contact, type ContactInput } from '../lib/workspace';
+import { Icon } from './Icon';
+import { InlineEmpty } from './EmptyState';
 
 const EMPTY: ContactInput = { name: '', email: '', phone: '' };
 
@@ -79,7 +81,7 @@ export default function ContactsCard() {
 
   return (
     <section className="card stack" aria-labelledby="contacts-profile-h">
-      <h2 id="contacts-profile-h">Contacts and groups</h2>
+      <h2 id="contacts-profile-h" className="form-section__title"><Icon name="users" /> Contacts and groups</h2>
       <p className="small muted">
         Your contacts are private. Invite them from an event in one click, or add a whole group at once.
       </p>
@@ -97,7 +99,7 @@ export default function ContactsCard() {
       </form>
       {error && <p className="field-error" role="alert">{error}</p>}
 
-      {sorted.length === 0 && <p className="muted">No contacts yet. People you invite are saved here automatically.</p>}
+      {sorted.length === 0 && <InlineEmpty icon="users" title="No contacts yet" text="People you invite are saved here automatically." />}
       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.5rem' }}>
         {sorted.map((c) => (
           <li key={c.id} style={{ borderTop: '1px solid var(--line)', paddingTop: '0.5rem' }}>
@@ -135,7 +137,7 @@ export default function ContactsCard() {
         </div>
         {groupError && <p className="field-error" role="alert">{groupError}</p>}
       </form>
-      {contactGroups.length === 0 && <p className="muted">No groups yet.</p>}
+      {contactGroups.length === 0 && <InlineEmpty icon="tasks" tint="sky" title="No groups yet" />}
       {contactGroups.map((g) => (
         <details key={g.id} style={{ borderTop: '1px solid var(--line)', paddingTop: '0.5rem' }}>
           <summary style={{ cursor: 'pointer', fontWeight: 600 }}>

@@ -7,6 +7,8 @@ import { dateToDeadline, deadlineToDate, todayDate } from '../../lib/deadline';
 import { useWorkspace } from '../../lib/workspace';
 import { type VenueChoice } from '../../lib/venue';
 import { NotFoundInline } from '../NotFoundPage';
+import { FormSection, SwitchRow } from '../../components/FormParts';
+import { Icon } from '../../components/Icon';
 
 /** S14: event settings. Save writes the changes to the database; only admins can change them. */
 /** Local date and time in the format datetime-local inputs use: YYYY-MM-DDTHH:mm. */
@@ -139,17 +141,15 @@ export default function SettingsPage() {
   return (
     <div className="stack" style={{ maxWidth: 720 }}>
       <form className="stack" onSubmit={save}>
-        <section className="card stack" aria-labelledby="basics-h">
-          <h2 id="basics-h">Event details</h2>
+        <FormSection icon="pin" title="Event details">
           <label className="field">
             Name
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
           </label>
           <VenueSearch value={venue} onChange={setVenue} />
-        </section>
+        </FormSection>
 
-        <section className="card stack" aria-labelledby="when-h">
-          <h2 id="when-h">Date and time</h2>
+        <FormSection icon="calendar" title="Date and time">
           {event.status === 'postponed' && <p className="small" role="status">This event is postponed. Pick a new start to make it active again.</p>}
           <label className="field">
             Starts
@@ -160,10 +160,9 @@ export default function SettingsPage() {
             <input type="datetime-local" value={end} min={start || toLocalInput(new Date().toISOString())} onChange={(e) => setEnd(e.target.value)} disabled={event.status === 'cancelled' || event.status === 'archived'} />
           </label>
           <p className="small muted">Changing the date tells every guest and asks people who said yes or maybe to confirm again.</p>
-        </section>
+        </FormSection>
 
-        <section className="card stack" aria-labelledby="replies-h">
-          <h2 id="replies-h">Replies</h2>
+        <FormSection icon="users" title="Replies">
           <label className="field">
             Reply by
             <input type="date" min={todayDate()} max={start ? start.slice(0, 10) : undefined} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
@@ -171,10 +170,9 @@ export default function SettingsPage() {
           </label>
           <GuestOptions askParty={askParty} onAskParty={setAskParty} limitOn={limitOn} onLimitOn={setLimitOn} limit={limit} onLimit={setLimit} />
           <p className="small muted">Changes apply to new replies. People who already said yes keep their reply and can update their numbers.</p>
-        </section>
+        </FormSection>
 
-        <section className="card stack" aria-labelledby="perm-h">
-          <h2 id="perm-h">Who can invite people</h2>
+        <FormSection icon="eye" title="Who can invite people">
           <label className="field">
             Invitations
             <select value={coordinatorsCanInvite ? 'coordinators' : 'admins'} onChange={(e) => setCoordinatorsCanInvite(e.target.value === 'coordinators')}>
@@ -182,19 +180,10 @@ export default function SettingsPage() {
               <option value="admins">Only admins</option>
             </select>
           </label>
-        </section>
+        </FormSection>
 
-        <section className="card stack" aria-labelledby="link-h">
-          <h2 id="link-h">Invitation link</h2>
-          <label style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', minHeight: '2.75rem' }}>
-            <input
-              type="checkbox"
-              checked={linkOn}
-              onChange={(e) => { setLinkOn(e.target.checked); setLinkChanged(true); }}
-              style={{ width: '1.25rem', height: '1.25rem' }}
-            />
-            Invitation link is active
-          </label>
+        <FormSection icon="mail" title="Invitation link">
+          <SwitchRow label="Invitation link is active" checked={linkOn} onChange={(v) => { setLinkOn(v); setLinkChanged(true); }} />
           <p className="small muted">
             Turning this off revokes the shared links, so new people cannot join from them. Existing guests are not affected.
             Turning it on creates a new link.
@@ -202,20 +191,20 @@ export default function SettingsPage() {
           {newLink && (
             <p className="small">New link: <a href={newLink}>{newLink}</a></p>
           )}
-        </section>
+        </FormSection>
 
         {message && (
           <p role="status" className={message.kind === 'ok' ? 'chip chip-green' : 'field-error'} style={{ justifySelf: 'start' }}>
             {message.text}
           </p>
         )}
-        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+        <div className="action-bar" style={{ justifyContent: 'flex-end' }}>
           <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
         </div>
       </form>
 
       <section className="card stack card-danger" aria-labelledby="danger-h">
-        <h2 id="danger-h">Postpone, cancel or delete</h2>
+        <h2 id="danger-h" className="form-section__title"><Icon name="alert" /> Postpone, cancel or delete</h2>
         {event.status === 'active' && (
           <>
             <p className="small muted">Not sure of the new date yet? Postpone tells guests the event is on hold.</p>

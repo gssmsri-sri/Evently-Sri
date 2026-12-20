@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
+import { Icon } from './Icon';
 
 export interface ViewerItem {
   id: string;
@@ -64,7 +65,7 @@ export function PhotoViewer({ items, index, onIndex, onClose }: Props) {
         <span className="small">
           {index + 1} of {items.length} · {item.uploader} · {new Date(item.at).toLocaleDateString()}
         </span>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label="Close photo viewer" style={button}>✕</button>
+        <button ref={closeRef} type="button" onClick={onClose} aria-label="Close photo viewer" style={button}><Icon name="x" /></button>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', minHeight: 0 }}>

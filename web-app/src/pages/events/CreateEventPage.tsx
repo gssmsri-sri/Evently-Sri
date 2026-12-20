@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import type { EventType } from '../../lib/model';
+import { TINT, type EventType } from '../../lib/model';
+import { EventTypeIcon } from '../../components/Icon';
 import { useWorkspace } from '../../lib/workspace';
 import { EMPTY_VENUE, type VenueChoice } from '../../lib/venue';
 import { VenueSearch } from '../../components/VenueSearch';
 import { GuestOptions, parseLimit } from '../../components/GuestOptions';
+import { FormSection, Segmented, StepProgress, SummaryRow } from '../../components/FormParts';
 import { dateToDeadline, dayOf, todayDate } from '../../lib/deadline';
 
 type Step = 1 | 2 | 3;
@@ -93,24 +95,19 @@ export default function CreateEventPage() {
     if (res.id) navigate(ROUTES.eventPeople(res.id));
   };
 
+  const typeLabel = TYPES.find((t) => t.value === type)?.label ?? '';
+  const when = (v: string) => (v ? new Date(v).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+
   return (
     <div className="stack" style={{ maxWidth: 640 }}>
       <div>
-        <h1>Create an event</h1>
-        <p className="muted small">Step {step} of 3</p>
+        <h1>{step === 3 ? 'Review your event' : 'Create an event'}</h1>
       </div>
+      <StepProgress step={step} total={3} labels={['What', 'When and where', 'Review']} />
 
-      <ol style={{ display: 'flex', gap: '0.5rem', listStyle: 'none', padding: 0, margin: 0 }} aria-label="Steps">
-        {['What', 'When and where', 'Review'].map((label, i) => (
-          <li key={label} className={`chip ${i + 1 === step ? 'tint-rose' : ''}`} aria-current={i + 1 === step}>
-            {i + 1}. {label}
-          </li>
-        ))}
-      </ol>
-
-      <form className="card stack" onSubmit={step === 3 ? save : next}>
+      <form className="stack" onSubmit={step === 3 ? save : next}>
         {step === 1 && (
-          <>
+          <FormSection icon="spark" title="About the event">
             <label className="field">
               Event name
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Event Name" autoFocus />
@@ -135,65 +132,77 @@ export default function CreateEventPage() {
                 {description.length}/{DESCRIPTION_MAX}
               </span>
             </label>
-          </>
+          </FormSection>
         )}
 
         {step === 2 && (
           <>
-            <label className="field">
-              Starts
-              <input type="datetime-local" min={now} value={start} onChange={(e) => setStart(e.target.value)} />
-              <span className="small muted">Past dates and times cannot be chosen.</span>
-            </label>
-            <label className="field">
-              Ends (optional)
-              <input type="datetime-local" min={start || now} value={end} onChange={(e) => setEnd(e.target.value)} />
-              <span className="small muted">Must be after the start.</span>
-            </label>
-            <label className="field">
-              Reply by (optional)
-              <input
-                type="date"
-                min={todayDate()}
-                max={start ? dayOf(start) : undefined}
-                value={rsvpDeadline}
-                onChange={(e) => setRsvpDeadline(e.target.value)}
+            <FormSection icon="calendar" title="Date and time">
+              <label className="field">
+                Starts
+                <input type="datetime-local" min={now} value={start} onChange={(e) => setStart(e.target.value)} />
+                <span className="small muted">Past dates and times cannot be chosen.</span>
+              </label>
+              <label className="field">
+                Ends (optional)
+                <input type="datetime-local" min={start || now} value={end} onChange={(e) => setEnd(e.target.value)} />
+                <span className="small muted">Must be after the start.</span>
+              </label>
+              <label className="field">
+                Reply by (optional)
+                <input
+                  type="date"
+                  min={todayDate()}
+                  max={start ? dayOf(start) : undefined}
+                  value={rsvpDeadline}
+                  onChange={(e) => setRsvpDeadline(e.target.value)}
+                />
+                <span className="small muted">Guests can reply until the end of this day. Leave empty to close replies at the start.</span>
+              </label>
+            </FormSection>
+            <FormSection icon="users" title="Guests and their families">
+              <GuestOptions askParty={askParty} onAskParty={setAskParty} limitOn={limitOn} onLimitOn={setLimitOn} limit={limit} onLimit={setLimit} />
+            </FormSection>
+            <FormSection icon="eye" title="Who can see the guest list?">
+              <Segmented
+                name="show-attendees"
+                legend="Who can see the guest list?"
+                value={showAttendees ? 'all' : 'hosts'}
+                options={[{ value: 'all', label: 'Everyone' }, { value: 'hosts', label: 'Hosts only' }]}
+                onChange={(v) => setShowAttendees(v === 'all')}
               />
-              <span className="small muted">Guests can reply until the end of this day. Leave empty to close replies at the start.</span>
-            </label>
-            <GuestOptions askParty={askParty} onAskParty={setAskParty} limitOn={limitOn} onLimitOn={setLimitOn} limit={limit} onLimit={setLimit} />
-            <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '0.5rem' }}>
-              <legend style={{ fontWeight: 600, marginBottom: '0.5rem' }}>Who can see the guest list?</legend>
-              <label style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', minHeight: '2.75rem' }}>
-                <input type="radio" name="show-attendees" checked={showAttendees} onChange={() => setShowAttendees(true)} />
-                Show to everyone: replies and attendees are visible to all guests
-              </label>
-              <label style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', minHeight: '2.75rem' }}>
-                <input type="radio" name="show-attendees" checked={!showAttendees} onChange={() => setShowAttendees(false)} />
-                Hide: only admins and coordinators see replies and attendees
-              </label>
-            </fieldset>
-            <VenueSearch value={venue} onChange={setVenue} />
+              <p className="small muted">
+                {showAttendees
+                  ? 'Replies and attendees are visible to all guests.'
+                  : 'Only admins and coordinators see replies and attendees.'}
+              </p>
+            </FormSection>
+            <FormSection icon="pin" title="Venue">
+              <VenueSearch value={venue} onChange={setVenue} />
+            </FormSection>
           </>
         )}
 
         {step === 3 && (
-          <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0.5rem 1rem', margin: 0 }}>
-            <dt className="muted">Name</dt><dd style={{ margin: 0 }}>{title || '—'}</dd>
-            <dt className="muted">Type</dt><dd style={{ margin: 0 }}>{TYPES.find((t) => t.value === type)?.label}</dd>
-            <dt className="muted">Description</dt><dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{description.trim() || '—'}</dd>
-            <dt className="muted">Starts</dt><dd style={{ margin: 0 }}>{start ? start.replace('T', ' ') : '—'}</dd>
-            <dt className="muted">Ends</dt><dd style={{ margin: 0 }}>{end ? end.replace('T', ' ') : '—'}</dd>
-            <dt className="muted">RSVP by</dt><dd style={{ margin: 0 }}>{rsvpDeadline || 'Until the start'}</dd>
-            <dt className="muted">Guest numbers</dt><dd style={{ margin: 0 }}>{askParty ? 'Asks for adults and kids' : 'Not asked'}{limitOn ? `, up to ${limit} extra per guest` : ''}</dd>
-            <dt className="muted">Venue</dt><dd style={{ margin: 0 }}>{venue.name ? `${venue.name}${venue.address ? `, ${venue.address}` : ''}` : '—'}</dd>
-            <dt className="muted">Attendees</dt><dd style={{ margin: 0 }}>{showAttendees ? 'Shown to everyone' : 'Only admins and coordinators'}</dd>
-          </dl>
+          <>
+            <div className={`card ${TINT[type]} summary-hero`}>
+              <span className="lp-badge" style={{ background: '#fff' }}><EventTypeIcon type={type} /></span>
+              <div><b>{title || 'Untitled event'}</b><small>{typeLabel}</small></div>
+            </div>
+            <section className="card">
+              {description.trim() && <SummaryRow icon="chat" tint="lavender" label="Description" value={description.trim()} onEdit={() => setStep(1)} />}
+              <SummaryRow icon="calendar" tint="peach" label="Starts" value={when(start) || '—'} onEdit={() => setStep(2)} />
+              <SummaryRow icon="clock" tint="sky" label="Ends · Reply by" value={`${end ? when(end) : 'No end time'} · ${rsvpDeadline || 'Until the start'}`} onEdit={() => setStep(2)} />
+              <SummaryRow icon="pin" tint="mint" label="Venue" value={venue.name ? `${venue.name}${venue.address ? `, ${venue.address}` : ''}` : 'Not added'} onEdit={() => setStep(2)} />
+              <SummaryRow icon="users" tint="lavender" label="Guests" value={`${askParty ? 'Asks for adults and kids' : 'Guest numbers not asked'}${limitOn ? `, up to ${limit} extra per guest` : ''}`} onEdit={() => setStep(2)} />
+              <SummaryRow icon="eye" tint="rose" label="Guest list" value={showAttendees ? 'Shown to everyone' : 'Only admins and coordinators'} onEdit={() => setStep(2)} />
+            </section>
+          </>
         )}
 
         {error && <p className="field-error" role="alert">{error}</p>}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <div className="action-bar">
           {step > 1 ? (
             <button type="button" className="btn btn-secondary" onClick={() => setStep((s) => (s - 1) as Step)}>Back</button>
           ) : (

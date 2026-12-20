@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { useSession } from '../../lib/session';
 import { MIN_PASSWORD_LENGTH, passwordProblem } from '../../lib/password';
+import { Splash } from '../../components/Skeleton';
+import { AuthLogo } from '../../components/AuthLogo';
 
 /**
  * Opened from the reset email. Supabase signs the person in with the link, so a session means the
@@ -17,7 +19,7 @@ export default function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
-  if (!ready) return <p className="muted center-page">Loading…</p>;
+  if (!ready) return <Splash />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -37,7 +39,7 @@ export default function ResetPasswordPage() {
     <div className="center-page">
       <div className="auth-card">
         <div style={{ textAlign: 'center', display: 'grid', justifyItems: 'center', gap: '0.5rem' }}>
-          <img src="/logo.svg" alt="" style={{ width: '3rem', height: '3rem' }} />
+          <AuthLogo />
           <h1>Choose a new password</h1>
         </div>
         <section className="card">

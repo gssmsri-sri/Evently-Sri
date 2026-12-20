@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom';
 import { byName } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
+import { Icon } from '../../components/Icon';
+import { InlineEmpty } from '../../components/EmptyState';
 
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
@@ -82,7 +84,7 @@ export default function InvitePage() {
   return (
     <div className="grid-2" style={{ alignItems: 'start' }}>
       <section className="card stack" aria-labelledby="email-h">
-        <h2 id="email-h">Invite by email</h2>
+        <h2 id="email-h" className="form-section__title"><Icon name="mail" /> Invite by email</h2>
         <label className="field">
           Comma or new line. Add a name before the email, like Priya Nair &lt;priya@example.com&gt;
           <textarea rows={4} value={emails} onChange={(e) => setEmails(e.target.value)} />
@@ -94,7 +96,7 @@ export default function InvitePage() {
       </section>
 
       <section className="card stack" aria-labelledby="contacts-h">
-        <h2 id="contacts-h">Your contacts</h2>
+        <h2 id="contacts-h" className="form-section__title"><Icon name="users" /> Your contacts</h2>
         {contactGroups.length > 0 && (
           <div className="stack" style={{ gap: '0.375rem' }}>
             <span className="small muted">Add a whole group:</span>
@@ -116,7 +118,7 @@ export default function InvitePage() {
             </div>
           </div>
         )}
-        {available.length === 0 && <p className="muted">People you invite are saved here for next time.</p>}
+        {available.length === 0 && <InlineEmpty icon="users" title="No contacts yet" text="People you invite are saved here for next time." />}
         {available.map((c) => (
           <label key={c.id} style={{ display: 'flex', gap: '0.625rem', alignItems: 'center', minHeight: '2.25rem' }}>
             <input
@@ -136,7 +138,7 @@ export default function InvitePage() {
       </section>
 
       <section className="card stack" aria-labelledby="groups-h">
-        <h2 id="groups-h">Groups</h2>
+        <h2 id="groups-h" className="form-section__title"><Icon name="tasks" /> Groups</h2>
         <p className="small muted">Put contacts in groups such as Family or Office. Then add a whole group to an invitation in one click.</p>
         <form className="stack" style={{ gap: '0.375rem' }} onSubmit={(e) => { e.preventDefault(); void onCreateGroup(); }}>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -151,7 +153,7 @@ export default function InvitePage() {
           </div>
           {groupError && <p className="field-error" role="alert">{groupError}</p>}
         </form>
-        {contactGroups.length === 0 && <p className="muted">No groups yet.</p>}
+        {contactGroups.length === 0 && <InlineEmpty icon="tasks" tint="sky" title="No groups yet" />}
         {contactGroups.map((g) => (
           <details key={g.id} style={{ borderTop: '1px solid var(--line)', paddingTop: '0.5rem' }}>
             <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
@@ -192,7 +194,7 @@ export default function InvitePage() {
 
       {results.length > 0 && (
       <section className="card stack" aria-labelledby="results-h">
-        <h2 id="results-h">Sent</h2>
+        <h2 id="results-h" className="form-section__title"><Icon name="check" /> Sent</h2>
         {results.map((r) => (
           <div key={r.email} className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: '0.5rem' }}>
             <strong>{r.email}</strong>

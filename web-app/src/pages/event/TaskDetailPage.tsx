@@ -7,6 +7,8 @@ import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { useWorkspace } from '../../lib/workspace';
 import { MentionInput, mentionedUserIds, type Mentionable } from '../../components/MentionInput';
 import { NotFoundInline } from '../NotFoundPage';
+import { Icon } from '../../components/Icon';
+import { InlineEmpty } from '../../components/EmptyState';
 
 const STATUSES: TaskStatus[] = ['not_started', 'in_progress', 'blocked', 'completed'];
 
@@ -83,7 +85,7 @@ export default function TaskDetailPage() {
 
   return (
     <div className="stack" style={{ maxWidth: 760 }}>
-      <Link to={ROUTES.eventTasks(id)} className="small">← All tasks</Link>
+      <Link to={ROUTES.eventTasks(id)} className="small icon-text"><Icon name="back" /> All tasks</Link>
 
       <section className="card stack">
         <div className="section-title" style={{ alignItems: 'flex-start' }}>
@@ -215,9 +217,9 @@ export default function TaskDetailPage() {
       </section>
 
       <section className="card stack" aria-labelledby="thread-h">
-        <h2 id="thread-h">Discussion</h2>
+        <h2 id="thread-h" className="form-section__title"><Icon name="chat" /> Discussion</h2>
         <ReplyPrompt eventId={id} what="comment on this task" />
-        {thread.length === 0 && <p className="muted">No comments yet.</p>}
+        {thread.length === 0 && <InlineEmpty icon="chat" tint="sky" title="No comments yet" />}
         {thread.map((c) => (
           <div key={c.id} style={{ borderTop: '1px solid var(--line)', paddingTop: '0.5rem' }}>
             <p className="small muted">{ws.profileById(c.authorId)?.displayName ?? 'Former member'}</p>
