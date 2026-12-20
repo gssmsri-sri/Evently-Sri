@@ -107,15 +107,15 @@ export default function TasksPage() {
       <ReplyPrompt eventId={id} what="see and work on tasks" />
       <div className="section-title">
         <h2>Tasks</h2>
-        {canAdd && (
+        {canAdd && !adding && (
           <button
             type="button"
             className="btn btn-primary"
             style={{ minHeight: '2.25rem' }}
-            aria-expanded={adding}
-            onClick={() => { setAdding((v) => !v); setError(''); }}
+            aria-expanded={false}
+            onClick={() => { setAdding(true); setError(''); }}
           >
-            {adding ? 'Close' : '+ Add task'}
+            + Add task
           </button>
         )}
       </div>
@@ -152,9 +152,14 @@ export default function TasksPage() {
             </div>
           </fieldset>
           {error && <p className="field-error" role="alert">{error}</p>}
-          <button type="submit" className="btn btn-primary" disabled={busy || !title.trim()}>
-            {busy ? 'Saving…' : 'Save task'}
-          </button>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button type="submit" className="btn btn-primary" style={{ flex: '1 1 10rem' }} disabled={busy || !title.trim()}>
+              {busy ? 'Saving…' : 'Save task'}
+            </button>
+            <button type="button" className="btn btn-secondary" style={{ flex: '0 1 8rem' }} onClick={() => { setAdding(false); setError(''); }}>
+              Close
+            </button>
+          </div>
         </form>
       )}
 
