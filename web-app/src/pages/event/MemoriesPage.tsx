@@ -5,6 +5,7 @@ import { NotFoundInline } from '../NotFoundPage';
 import { PhotoViewer } from '../../components/PhotoViewer';
 import { StorageMeter } from '../../components/StorageMeter';
 import { useUploadQueue } from '../../lib/uploads';
+import { PhotoPicker } from '../../components/PhotoPicker';
 
 /** S12: photo grid with uploader and multi-select. Photos are stored with their location data removed. */
 export default function MemoriesPage() {
@@ -37,11 +38,6 @@ export default function MemoriesPage() {
 
   const toggle = (pid: string) => setSelected((s) => (s.includes(pid) ? s.filter((x) => x !== pid) : [...s, pid]));
 
-  const addPhotos = (picked: FileList | null) => {
-    if (!picked || picked.length === 0) return;
-    void queue.run(Array.from(picked));
-  };
-
   const download = async () => {
     const picked = list.filter((p) => selected.includes(p.id));
     for (const p of picked) {
@@ -62,21 +58,7 @@ export default function MemoriesPage() {
       <div className="section-title">
         <h2>{list.length} photos</h2>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <label className="btn btn-primary" style={{ minHeight: '2.25rem', cursor: queue.uploading ? 'wait' : 'pointer' }}>
-            {queue.uploading ? 'Uploading…' : '+ Add photos'}
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              disabled={queue.uploading || !myMemberId(id)}
-              className="sr-only"
-              aria-label="Add photos"
-              onChange={(e) => {
-                void addPhotos(e.target.files);
-                e.target.value = '';
-              }}
-            />
-          </label>
+          <PhotoPicker compact busy={queue.uploading} disabled={!myMemberId(id)} onFiles={(files) => void queue.run(files)} />
           <button
             type="button"
             className="btn btn-secondary"
@@ -90,6 +72,27 @@ export default function MemoriesPage() {
       </div>
 
       {event && <StorageMeter event={event} />}
+      {queue.items.length > 0 && (
+        <section className="card stack" aria-label="Uploads" style={{ padding: '0.75rem 1rem' }}>
+          <p className="small" role="status">
+            {queue.uploading ? `Uploading ${Math.min(queue.done + 1, queue.total)} of ${queue.total}. Keep this page open.` : `Finished ${queue.done} of ${queue.total}.`}
+          </p>
+          <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={queue.total} aria-valuenow={queue.done}
+            style={{ height: '0.5rem', borderRadius: '999px', background: 'var(--soft)', overflow: 'hidden' }}>
+            <div style={{ width: `${queue.total ? (queue.done / queue.total) * 100 : 0}%`, height: '100%', background: 'var(--brand)', transition: 'width 0.2s' }} />
+          </div>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {queue.items.map((it) => (
+              <li key={it.id} title={it.error ? `${it.name}: ${it.error}` : it.name} style={{ position: 'relative', width: '3.5rem', height: '3.5rem', borderRadius: '0.5rem', overflow: 'hidden', background: 'var(--soft)', outline: it.status === 'failed' ? '2px solid #e03131' : 'none' }}>
+                {it.preview && <img src={it.preview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: it.status === 'done' ? 1 : 0.55 }} />}
+                <span aria-label={it.status} style={{ position: 'absolute', right: 2, bottom: 2, fontSize: '0.75rem', background: '#fff', borderRadius: '999px', padding: '0 0.25rem' }}>
+                  {it.status === 'done' ? '✓' : it.status === 'failed' ? '!' : it.status === 'uploading' ? '…' : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {queue.note && <p role="status" className="small muted">{queue.note}</p>}
       {queue.failed.length > 0 && !queue.uploading && (
         <button type="button" className="btn btn-secondary" style={{ justifySelf: 'start' }} onClick={() => void queue.retry()}>

@@ -1,3 +1,4 @@
+import { PhotoPicker } from '../../components/PhotoPicker';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { AVATAR_TINTS, byName, daysUntil, formatWhen, initials, isOverdue, memberCount, today } from '../../lib/model';
@@ -87,26 +88,20 @@ export default function EventDayPage() {
         </ul>
       </section>
 
-      <label className="btn btn-primary btn-block" style={{ cursor: sharing ? 'wait' : 'pointer' }}>
-        {sharing ? 'Sharing…' : 'Share moment (photo)'}
-        <input
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          aria-label="Share a photo"
-          disabled={sharing || !myMemberId(id)}
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (!file) return;
+      <div style={{ display: 'grid', gap: '0.5rem' }}>
+        <PhotoPicker
+          multiple={false}
+          busy={sharing}
+          disabled={!myMemberId(id)}
+          onFiles={async (files) => {
             setSharing(true);
             setMoment('');
-            const err = await uploadPhoto(id, file);
+            const err = await uploadPhoto(id, files[0]);
             setSharing(false);
             setMoment(err ?? 'Moment shared to Memories.');
           }}
         />
-      </label>
+      </div>
       {moment && <p role="status" className="small muted">{moment}</p>}
     </div>
   );

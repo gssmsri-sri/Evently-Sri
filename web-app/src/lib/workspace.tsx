@@ -188,7 +188,7 @@ export interface Workspace {
   deleteEvent: (eventId: string, confirmTitle: string) => Promise<string | null>;
   /** Any member who can write. Re-encodes the photo first, so the stored copy has no location data. */
   uploadPhoto: (eventId: string, file: File) => Promise<string | null>;
-  /** Any member who can write. Up to 20 MB. */
+  /** Any member who can write. Photos up to 10 MB; a smaller copy without location data is stored. */
   uploadFile: (eventId: string, file: File) => Promise<string | null>;
   /** A link that works for one hour, for a stored photo or file. */
   fileUrl: (storagePath: string) => Promise<string | null>;
@@ -692,7 +692,7 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
       });
       if (ins.error) {
         await sb.storage.from(BUCKET).remove([path]);
-        return ins.error.message;
+        return /storage is full/i.test(ins.error.message) ? "This event's storage is full. Ask an admin to remove old files or raise the limit." : ins.error.message;
       }
       await reload();
       return null;

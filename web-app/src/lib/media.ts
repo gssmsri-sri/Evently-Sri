@@ -1,20 +1,27 @@
-/** Largest photo or file the app accepts (MEM-1 and the database limit). */
+/** Largest file (not photo) the app accepts. */
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+/** Largest photo a person may pick. The stored copy is re-encoded and much smaller. */
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 /**
  * Re-encodes a photo as JPEG through a canvas. The browser draws only the pixels, so the copy
  * carries no EXIF or GPS data (MEM-2). Rotation is applied to the pixels, so the photo stays upright.
  * Very large photos are scaled down so the longest side is at most maxSide pixels.
  */
-export async function stripImage(file: File, maxSide = 3000): Promise<{ blob: Blob; width: number; height: number }> {
-  if (!file.type.startsWith('image/')) throw new Error('Only photos can be added here.');
-  if (file.size > MAX_UPLOAD_BYTES) throw new Error('Each photo must be 20 MB or smaller.');
+export async function stripImage(file: File, maxSide = 2048): Promise<{ blob: Blob; width: number; height: number }> {
+  const isHeic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
+  if (!file.type.startsWith('image/') && !isHeic) throw new Error('Only photos can be added here.');
+  if (file.size > MAX_PHOTO_BYTES) throw new Error(`"${file.name}" is larger than 10 MB. Pick a smaller photo.`);
 
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
-    throw new Error(`"${file.name}" could not be read. Try a JPEG or PNG.`);
+    throw new Error(
+      isHeic
+        ? `"${file.name}" is in HEIC format, which this browser cannot read. On an iPhone, use Settings > Camera > Formats > Most Compatible, or pick a JPEG or PNG.`
+        : `"${file.name}" could not be read. Try a JPEG or PNG.`,
+    );
   }
 
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
@@ -31,7 +38,7 @@ export async function stripImage(file: File, maxSide = 3000): Promise<{ blob: Bl
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
   if (!blob) throw new Error(`"${file.name}" could not be saved. Try again.`);
   return { blob, width, height };
 }
