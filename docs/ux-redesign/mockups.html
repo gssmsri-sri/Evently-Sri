@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Event Workspace · UX redesign mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* Tokens copied from web-app/src/styles.css so the mockups use the real theme. */
+:root{
+  --brand:#d6336c; --brand-deep:#d9480f; --page:#fffafa; --card:#fff; --ink:#211b1f; --muted:#675c63;
+  --line:#f2e3e7; --soft:#fff0f3; --peach:#ffe9cc; --mint:#dff3ee; --lavender:#e7ddfd; --sky:#d3eefc; --rose:#ffdfe8;
+  --accent:linear-gradient(100deg,#d9480f,#d6336c);
+  --success:#1f7a3d; --success-soft:#e3f4e8; --warn:#f59f00; --warn-text:#8a5a00; --warn-soft:#fff4d6; --danger:#c92a2a; --danger-soft:#fde8e8;
+  --r-lg:1.5rem; --r-md:1rem; --shadow:0 1px 2px rgb(33 27 31/.06),0 4px 16px rgb(33 27 31/.04);
+  --font:'Poppins','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);color:var(--ink);background:#f4eef0;font-size:14px;line-height:1.5}
+a{color:inherit}
+svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.fill{fill:currentColor;stroke:none}
+
+/* ---------- Review page chrome (not part of the app) ---------- */
+.doc{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+.doc-top{position:sticky;top:0;z-index:50;background:rgba(244,238,240,.92);backdrop-filter:blur(8px);border-bottom:1px solid #e6d9dd}
+.doc-top .in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.doc-top b{margin-right:auto}
+.doc-top a{text-decoration:none;font-size:13px;padding:6px 12px;border-radius:99px;color:var(--muted);font-weight:500}
+.doc-top a:hover{background:#fff;color:var(--ink)}
+h1.t{font-size:30px;margin:36px 0 6px}
+h2.s{font-size:22px;margin:56px 0 4px}
+.lede{color:var(--muted);max-width:68ch;margin:0 0 18px}
+.reco{display:inline-flex;align-items:center;gap:6px;background:var(--success-soft);color:var(--success);font-weight:600;font-size:12px;padding:3px 10px;border-radius:99px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button,.seg button{font:inherit;font-weight:600;font-size:13px;border:1px solid #dccdd2;background:#fff;color:var(--ink);padding:8px 16px;border-radius:99px;cursor:pointer}
+.tabs button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg{display:flex;gap:6px;margin-left:auto}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.note{background:#fff;border:1px solid #e6d9dd;border-radius:14px;padding:12px 16px;font-size:13px;color:var(--muted);margin:10px 0}
+.note b{color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:28px;align-items:start}
+.cap{font-weight:700;margin:0 0 2px}
+.capsub{color:var(--muted);font-size:13px;margin:0 0 12px}
+
+/* Device frames */
+.stage{display:flex;justify-content:center;padding:10px 0 4px}
+.frame{container-type:inline-size;background:var(--page);border:1px solid #dccdd2;box-shadow:0 18px 50px rgb(33 27 31/.16);overflow:hidden;position:relative}
+.frame.phone{width:390px;height:780px;border-radius:38px;border:8px solid #2a2326}
+.frame.desktop{width:100%;max-width:1120px;height:760px;border-radius:14px}
+.frame .scroll{height:100%;overflow:auto;scrollbar-width:thin}
+.frame.small{width:340px;height:640px;border-radius:34px;border:7px solid #2a2326}
+.frame.small .scroll{padding-bottom:0}
+
+/* ---------- App building blocks ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 20px;border-radius:99px;border:1px solid transparent;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-secondary{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn-ghost{background:transparent;color:var(--ink)}
+.btn-white{background:#fff;color:var(--brand)}
+.btn-line-w{background:transparent;border-color:rgba(255,255,255,.7);color:#fff}
+.btn-sm{min-height:36px;padding:4px 14px;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:500;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:14px}
+.tint-peach{background:var(--peach)}.tint-mint{background:var(--mint)}.tint-lavender{background:var(--lavender)}.tint-sky{background:var(--sky)}.tint-rose{background:var(--rose)}
+.ibadge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--ink)}
+.ibadge svg{width:22px;height:22px}
+.avatar{width:28px;height:28px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font-size:10px;font-weight:700;margin-left:-8px}
+.avatar:first-child{margin-left:0}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--brand);text-decoration:none;font-size:15px;white-space:nowrap}
+.site header.nav .btn-sm{padding:4px 12px}
+.brand img,.brand svg.logo{width:34px;height:34px}
+
+/* ---------- Landing ---------- */
+.site{font-size:14px}
+.site .wrap{padding:0 20px}
+.site header.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;position:sticky;top:0;z-index:5;background:rgba(255,250,250,.92);backdrop-filter:blur(6px)}
+.site header.nav .acts{display:flex;gap:8px;align-items:center}
+.site header.nav .links{display:none;gap:22px;font-weight:500;color:var(--muted)}
+.site h1.h{font-size:32px;line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
+.site h1.h em{font-style:normal;color:var(--brand)}
+.site .sub{color:var(--muted);font-size:15px;margin:0 0 20px}
+.site .cta{display:flex;gap:10px;flex-wrap:wrap}
+.site section.blk{padding:40px 20px}
+.site h2.bh{font-size:24px;letter-spacing:-.01em;margin:0 0 6px}
+.site .bsub{color:var(--muted);margin:0 0 20px}
+.types{display:flex;gap:8px;flex-wrap:wrap}
+.types .chip{padding:8px 14px;font-size:13px;font-weight:600;color:var(--ink)}
+.steps{display:grid;gap:12px}
+.step{display:flex;gap:14px;align-items:flex-start}
+.step .n{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.step h3{margin:2px 0 2px;font-size:16px}
+.step p{margin:0;color:var(--muted)}
+.feat{display:grid;gap:12px}
+.feat .card{display:grid;gap:10px;padding:18px}
+.feat h3{margin:0;font-size:16px}
+.feat p{margin:0;color:var(--muted);font-size:13.5px}
+.facts{display:grid;gap:12px}
+.fact{background:var(--ink);color:#fff;border-radius:var(--r-lg);padding:20px}
+.fact b{display:block;font-size:20px;line-height:1.25;margin-bottom:6px}
+.fact span{color:#d9cdd2;font-size:13.5px}
+.fact .big{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;margin-bottom:12px;color:var(--ink)}
+.band{margin:0 20px;border-radius:28px;background:var(--accent);color:#fff;padding:32px 22px;display:grid;gap:14px;text-align:center;justify-items:center}
+.band h2{margin:0;font-size:26px;letter-spacing:-.01em}
+.band p{margin:0;opacity:.92;max-width:44ch}
+.foot{background:var(--ink);color:#fff;border-radius:28px 28px 0 0;margin-top:40px;padding:26px 22px 30px;display:grid;gap:18px}
+.foot .brand{color:#fff}
+.foot .cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;color:#d9cdd2}
+.foot .cols2 b{color:#fff;display:block;margin-bottom:6px}
+.foot .cols2 a{display:block;text-decoration:none;padding:2px 0}
+.foot small{color:#a89ca2}
+
+/* Hero collage (product-led illustration) */
+.collage{position:relative;height:300px;margin:6px auto 0;max-width:420px}
+.collage .blob{position:absolute;inset:18px 8px 0 8px;border-radius:46% 54% 50% 50%/55% 45% 55% 45%;background:var(--lavender)}
+.collage .blob.b2{inset:60px -6px 10px 90px;background:var(--peach);border-radius:60% 40% 55% 45%/45% 60% 40% 55%}
+.fc{position:absolute;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgb(33 27 31/.14);padding:12px 14px;font-size:12.5px}
+.fc b{font-size:13.5px}
+.fc.ev{left:4%;top:8%;width:64%;display:grid;gap:8px}
+.fc.rsvp{right:0;top:44%;width:58%;display:grid;gap:8px}
+.fc.task{left:6%;bottom:2%;width:56%;display:flex;gap:10px;align-items:center}
+.rs{display:flex;gap:6px}
+.rs span{flex:1;text-align:center;border-radius:99px;padding:5px 0;font-weight:600;font-size:12px;border:2px solid}
+.rs .y{background:var(--success);color:#fff;border-color:var(--success)}
+.rs .m{color:var(--warn-text);border-color:var(--warn)}
+.rs .n2{color:var(--danger);border-color:var(--danger)}
+.spark{position:absolute;color:var(--brand)}
+@container (min-width:700px){
+  .site header.nav{padding:18px 48px}
+  .site header.nav .links{display:flex}
+  .site .wrap,.site section.blk{padding-left:48px;padding-right:48px}
+  .site section.blk{padding-top:64px;padding-bottom:24px}
+  .site h1.h{font-size:52px}
+  .site .sub{font-size:17px;max-width:48ch}
+  .site h2.bh{font-size:32px}
+  .steps{grid-template-columns:repeat(3,1fr);gap:24px}
+  .feat{grid-template-columns:repeat(3,1fr)}
+  .facts{grid-template-columns:repeat(3,1fr)}
+  .band{margin:40px 48px 0;padding:56px}
+  .band h2{font-size:36px}
+  .foot{padding:36px 48px}
+  .foot .top{display:flex;justify-content:space-between;align-items:center}
+  .foot .cols2{grid-template-columns:repeat(4,1fr)}
+  .heroA .collage{height:360px;max-width:620px}
+  .heroB{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center}
+  .heroB .collage{height:420px;max-width:none;width:100%}
+  .heroC .in{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;align-items:center}
+}
+.heroA{text-align:center;padding:12px 20px 8px}
+.heroA .cta{justify-content:center}
+.heroA .sub{margin-left:auto;margin-right:auto}
+.heroB{padding:14px 20px 8px}
+.heroC{background:var(--accent);color:#fff;padding:20px 20px 40px;border-radius:0 0 32px 32px;position:relative;overflow:hidden}
+.heroC .sub{color:rgba(255,255,255,.92)}
+.heroC h1.h em{color:#ffe08a}
+.heroC .collage .blob{background:rgba(255,255,255,.18)}
+.heroC .collage .blob.b2{background:rgba(255,255,255,.14)}
+.heroC .fc{color:var(--ink)}
+.heroC .nav-on{background:transparent}
+
+/* ---------- Loading ---------- */
+.sk{background:linear-gradient(100deg,#f1e2e6 30%,#fbf3f5 50%,#f1e2e6 70%);background-size:300% 100%;animation:shim 1.4s linear infinite;border-radius:12px}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+.sk.pill{border-radius:99px}
+.sk.c{border-radius:50%}
+.app-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.app-top .me{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.app-pad{padding:6px 16px 16px;display:grid;gap:12px}
+.bnav{position:absolute;left:0;right:0;bottom:0;height:68px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 4px}
+.bnav a{display:grid;justify-items:center;gap:2px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:500}
+.bnav a svg{width:24px;height:24px}
+.bnav a.on{color:var(--brand);font-weight:700}
+.bnav .plus{width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;margin:0 auto;box-shadow:0 6px 16px rgb(214 51 108/.35)}
+.bnav .plus svg{width:24px;height:24px;stroke-width:2.2}
+/* nav style A: filled active icon */
+.bnav.a a.on svg .f{fill:currentColor}
+/* nav style B: pill behind active icon */
+.bnav.b a .pill{width:56px;height:30px;border-radius:99px;display:grid;place-items:center}
+.bnav.b a.on .pill{background:var(--soft)}
+.bnav.b a.on{color:var(--brand)}
+.splash{height:100%;display:grid;place-items:center;text-align:center;padding:24px;align-content:center;gap:14px}
+.splash .lg{width:76px;height:76px;animation:breathe 1.8s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.track{width:140px;height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin:auto}
+.track i{display:block;height:100%;width:40%;background:var(--accent);border-radius:99px;animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+.mini-foot{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 84px;display:grid;gap:2px}
+
+/* ---------- Empty states ---------- */
+.empty{border:1.5px dashed #ecd6dc;border-radius:var(--r-lg);padding:28px 20px;text-align:center;display:grid;gap:8px;justify-items:center;background:#fff}
+.empty h3{margin:6px 0 0;font-size:17px}
+.empty p{margin:0;color:var(--muted);max-width:30ch}
+.empty .btn{margin-top:8px}
+.ill{width:150px;height:110px}
+.inline-empty{display:flex;gap:12px;align-items:center;padding:14px;border-radius:var(--r-md);background:var(--page);border:1px solid var(--line)}
+.inline-empty .ibadge{width:36px;height:36px;border-radius:50%}
+.inline-empty b{display:block;font-size:14px}
+.inline-empty span{font-size:13px;color:var(--muted)}
+.filters{display:flex;gap:8px;margin:6px 0 12px}
+.filters .chip{padding:8px 16px;font-size:13px;font-weight:600;background:#f4ecee}
+.filters .chip.on{background:var(--ink);color:#fff}
+h2.pg{margin:8px 0 10px;font-size:24px}
+
+/* ---------- Forms ---------- */
+.steps-h{display:flex;gap:6px;margin:6px 0 14px}
+.steps-h i{height:5px;flex:1;border-radius:99px;background:var(--line)}
+.steps-h i.on{background:var(--accent)}
+.rows{display:grid}
+.rows .row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.rows .row:last-child{border-bottom:0}
+.rows .row .ibadge{width:36px;height:36px;border-radius:10px}
+.rows .row small{display:block;color:var(--muted);font-size:12px}
+.rows .row b{font-weight:600}
+.rows .row a{margin-left:auto;font-size:13px;font-weight:600;color:var(--brand);text-decoration:none}
+.old{border:1px solid #eadfe2;border-radius:18px;padding:14px;background:#fff;font-size:14px}
+.old .r{display:grid;grid-template-columns:110px 1fr;gap:6px;padding:4px 0}
+.old .r span:first-child{color:var(--muted)}
+.fld{display:grid;gap:6px;margin-bottom:14px}
+.fld label{font-size:13px;font-weight:600}
+.fld .inp{display:flex;align-items:center;justify-content:space-between;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:#fff;color:var(--muted)}
+.fld small{color:var(--muted);font-size:12px}
+.sec{display:grid;gap:4px;margin-bottom:14px}
+.sec h4{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.toggle-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.toggle-row:first-of-type{border-top:0}
+.toggle-row .tx{flex:1}
+.toggle-row b{font-size:14px;font-weight:600;display:block}
+.toggle-row small{color:var(--muted);font-size:12px}
+.sw{width:44px;height:26px;border-radius:99px;background:#e4d6da;position:relative;flex:none;margin-top:2px}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25)}
+.sw.on{background:var(--brand)}
+.sw.on::after{left:21px}
+.segc{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f4ecee;padding:4px;border-radius:99px}
+.segc span{text-align:center;padding:8px;border-radius:99px;font-size:13px;font-weight:600;color:var(--muted)}
+.segc span.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+.dock{position:absolute;left:0;right:0;bottom:68px;background:rgba(255,250,250,.96);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;justify-content:space-between}
+
+/* Icon table */
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.map .m{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #eadfe2;border-radius:14px;padding:10px 12px;font-size:13px}
+.map .m .e{font-size:20px;width:28px;text-align:center}
+.map .m .arrow{color:#b9a9af}
+.map .m .ibadge{width:34px;height:34px;border-radius:10px}
+.map .m small{display:block;color:var(--muted);font-size:11.5px}
+.sidebar-demo{display:grid;gap:4px;width:220px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}
+.sidebar-demo a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;text-decoration:none;color:var(--muted);font-weight:500}
+.sidebar-demo a.on{background:var(--soft);color:var(--brand);font-weight:700}
+</style>
+</head>
+<body>
+<div class="doc-top"><div class="in"><b>Event Workspace · UX redesign mockups</b>
+<a href="#landing">Landing page</a><a href="#loading">Loading</a><a href="#empty">Empty states</a><a href="#nav">Icons &amp; nav</a><a href="#forms">Forms</a></div></div>
+
+<div class="doc">
+<h1 class="t">Mockups to choose from</h1>
+<p class="lede">All options use the current theme: Poppins, the orange-to-pink gradient, the warm off-white page and the pastel tints (peach, mint, lavender, sky, rose). Nothing here adds a new colour. Where there are options, pick one per section. Everything is interactive: scroll inside the phone frames, switch the tabs, and toggle phone or desktop.</p>
+
+<!-- ============ LANDING ============ -->
+<h2 class="s" id="landing">1 · Landing page (shown to signed-out visitors at <code>/</code>)</h2>
+<p class="lede">Same content in all three; only the hero and tone change. Content: what the app is, who it is for, how it works, the features, a few real product facts, then a final call to action. Log in and Sign up are always visible in the header.</p>
+<div class="bar">
+  <div class="tabs" id="landTabs">
+    <button aria-pressed="true" data-o="A">A · Centred, friendly</button>
+    <button aria-pressed="false" data-o="B">B · Split, product-led <span class="reco" style="margin-left:6px">Recommended</span></button>
+    <button aria-pressed="false" data-o="C">C · Bold gradient</button>
+  </div>
+  <div class="seg" id="devTabs"><button aria-pressed="true" data-d="phone">Phone</button><button aria-pressed="false" data-d="desktop">Desktop</button></div>
+</div>
+<div class="note" id="landNote"></div>
+<div class="stage"><div class="frame phone" id="landFrame"><div class="scroll" id="landBody"></div></div></div>
+
+<!-- ============ LOADING ============ -->
+<h2 class="s" id="loading">2 · Loading state</h2>
+<p class="lede">Today the user sees plain text, “Loading your events…”, with no header, no footer and no navigation. Both options keep the page frame visible so nothing jumps when data arrives. Recommendation: use A for every screen that waits on data, and B only for the very first session check when the app opens.</p>
+<div class="cols">
+  <div><p class="cap">A · Skeleton shimmer in the real page frame <span class="reco">Recommended</span></p><p class="capsub">Header, nav and footer stay put. Only the content areas shimmer. Matches the pattern in your reference.</p>
+    <div class="stage"><div class="frame small"><div class="scroll" id="skA"></div></div></div></div>
+  <div><p class="cap">B · Branded splash</p><p class="capsub">Logo gently pulses over a thin progress line. Best for the first second of the app, before we know who is signed in.</p>
+    <div class="stage"><div class="frame small"><div class="scroll"><div class="splash">
+      <svg class="lg" viewBox="0 0 64 64"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6336c"/><stop offset="1" stop-color="#d9480f"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg1)"/><circle cx="22" cy="25" r="7.5" fill="#fff"/><path d="M9.5 46c1.4-7 6.4-10.5 12.5-10.5S34.1 39 35.5 46z" fill="#fff"/><circle cx="42" cy="25" r="7.5" fill="#fff" fill-opacity=".82"/><path d="M29.5 46c1.4-7 6.4-10.5 12.5-10.5S54.1 39 55.5 46z" fill="#fff" fill-opacity=".82"/><path d="M50 6l1.9 4.6L56.5 12.5l-4.6 1.9L50 19l-1.9-4.6L43.5 12.5l4.6-1.9z" fill="#ffd43b"/></svg>
+      <div><b style="font-size:17px">Event Workspace</b><div class="muted" style="color:var(--muted);font-size:13px">Getting your events ready</div></div>
+      <div class="track"><i></i></div>
+    </div></div></div></div></div>
+</div>
+
+<!-- ============ EMPTY ============ -->
+<h2 class="s" id="empty">3 · Empty states</h2>
+<p class="lede">Two sizes. The <b>full-page empty</b> (A) is for a whole screen with nothing on it: a soft illustration, one sentence, one button. The <b>inline empty</b> (B) is for a small card inside a page, where a big illustration would be too much. Both use the same tint colours as the event types.</p>
+<div class="cols">
+  <div><p class="cap">A · Full-page empty <span class="reco">Recommended</span></p><p class="capsub">Dashed card, one illustration, one action.</p>
+    <div class="stage"><div class="frame small"><div class="scroll" id="emptyA"></div></div></div></div>
+  <div><p class="cap">B · Inline empty (inside a card or list)</p><p class="capsub">Icon badge, a line of text, an optional link. Used for “Nothing assigned to you”, “No photos yet”, “No files”.</p>
+    <div class="stage"><div class="frame small"><div class="scroll" id="emptyB"></div></div></div></div>
+</div>
+
+<!-- ============ NAV / ICONS ============ -->
+<h2 class="s" id="nav">4 · Icons and navigation (replacing every emoji)</h2>
+<p class="lede">One consistent line-icon set (24px, 1.8px stroke, rounded ends) drawn as inline SVG, so they inherit colour from the theme and stay sharp. Two options for the active state, both from your reference images.</p>
+<div class="cols">
+  <div><p class="cap">A · Filled icon + brand colour <span class="reco">Recommended</span></p><p class="capsub">Active tab switches to a filled icon, pink label. Simple and works on every width.</p><div class="stage" style="padding:0"><div class="frame small" style="height:130px;width:100%;max-width:380px;border-width:1px;border-radius:20px"><div class="bnav a" id="navA" style="position:relative;height:100%"></div></div></div></div>
+  <div><p class="cap">B · Soft pill behind the icon</p><p class="capsub">Rounded highlight behind the active icon, like your second reference. A touch friendlier.</p><div class="stage" style="padding:0"><div class="frame small" style="height:130px;width:100%;max-width:380px;border-width:1px;border-radius:20px"><div class="bnav b" id="navB" style="position:relative;height:100%"></div></div></div></div>
+</div>
+<p class="cap" style="margin-top:28px">Desktop sidebar (same icons)</p>
+<div class="sidebar-demo" id="sideDemo"></div>
+<p class="cap" style="margin-top:28px">Emoji → icon map (every emoji found in the code)</p>
+<div class="map" id="iconMap"></div>
+
+<!-- ============ FORMS ============ -->
+<h2 class="s" id="forms">5 · Form and review polish (Create event)</h2>
+<p class="lede">The feedback said fields are “everywhere”. The fix is structure, not decoration: group related fields under a small heading with an icon, replace stand-alone checkboxes with switch rows, use a segmented control for either-or choices, keep one primary action in a bar that stays on screen, and turn the review step into a clean summary with Edit links.</p>
+<div class="cols">
+  <div><p class="cap">Today · Review step</p><p class="capsub">Plain label/value table inside a card.</p>
+    <div class="stage"><div class="frame small"><div class="scroll"><div class="app-pad" style="padding-top:16px">
+      <h2 class="pg" style="margin:0">Create an event</h2><div class="muted" style="color:var(--muted)">Step 3 of 3</div>
+      <div class="old">
+        <div class="r"><span>Name</span><span>Asha's Birthday</span></div><div class="r"><span>Type</span><span>Birthday</span></div>
+        <div class="r"><span>Starts</span><span>2027-01-04 16:00</span></div><div class="r"><span>Ends</span><span>2027-01-04 18:00</span></div>
+        <div class="r"><span>RSVP by</span><span>2027-01-04</span></div><div class="r"><span>Guest numbers</span><span>Asks for adults and kids</span></div>
+        <div class="r"><span>Venue</span><span>Celebrations restaurant, Kushalapuram</span></div><div class="r"><span>Attendees</span><span>Shown to everyone</span></div>
+        <div style="display:flex;justify-content:space-between;margin-top:10px"><span class="btn btn-secondary">Back</span><span class="btn btn-primary">Create event</span></div>
+      </div></div></div></div></div></div>
+  <div><p class="cap">Proposed · Review step <span class="reco">Recommended</span></p><p class="capsub">Event hero on top, icon rows, Edit links, sticky actions.</p>
+    <div class="stage"><div class="frame small"><div class="scroll" id="formReview"></div></div></div></div>
+  <div><p class="cap">Proposed · “When and where” step</p><p class="capsub">Grouped sections, switch rows, segmented choice, progress bar.</p>
+    <div class="stage"><div class="frame small"><div class="scroll" id="formStep"></div></div></div></div>
+</div>
+
+</div>
+
+<script>
+/* ---------- tiny SVG icon set (24px grid, stroke) ---------- */
+const P = {
+ home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" class="f"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="3" class="f"/><path d="M8 3v4M16 3v4M3 10h18" />',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9z" class="f"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+ user:'<circle cx="12" cy="8" r="4" class="f"/><path d="M4 21a8 8 0 0 1 16 0z" class="f"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.3A6.5 6.5 0 0 1 21.5 20"/>',
+ folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+ checkc:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+ file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+ x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+ check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ alert:'<path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+ cake:'<path d="M4 21h16M5 21v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6"/><path d="M5 17c2 1.4 3.4 1.4 5.2 0s3.2-1.4 4.6 0 3 1.4 4.2 0"/><path d="M12 13V9M12 6.2c.8-.8.8-1.6 0-2.4-.8.8-.8 1.6 0 2.4z"/>',
+ heart:'<path d="M12 20s-7.5-4.5-7.5-10.2A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4C19.5 15.5 12 20 12 20z"/>',
+ house:'<path d="M3 11 12 4l9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M12 17s-2.8-1.7-2.8-3.7a1.5 1.5 0 0 1 2.8-.7 1.5 1.5 0 0 1 2.8.7c0 2-2.8 3.7-2.8 3.7z"/>',
+ plane:'<path d="M21 3 3 10.5l7 3 3 7z"/><path d="M10 13.5 21 3"/>',
+ party:'<path d="m4 20 3.5-10 6.5 6.5z"/><path d="M12 4v2M19 5l-1.5 1.5M20 12h-2M15.5 9.5c1-1 1.5-2.2 1.5-3.5"/>',
+ spark:'<path d="M12 3l2 5.5L19.5 10.5 14 12.5 12 18l-2-5.5-5.5-2L10 8.5z"/>',
+ chat:'<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1.1-4.4A8 8 0 1 1 21 12z"/>',
+ image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',
+ tasks:'<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 3h6v3H9zM9 13l2 2 4-4"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 6 8-6"/>',
+ pin:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+ live:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+ arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+ shield:'<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z"/>',
+ eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ baby:'<circle cx="12" cy="12" r="9"/><path d="M9 14.5c1.7 1.6 4.3 1.6 6 0M9.5 10h.01M14.5 10h.01"/>',
+ more:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>'
+};
+const ic=(n,cls='')=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const logo=`<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6336c"/><stop offset="1" stop-color="#d9480f"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lgx)"/><circle cx="22" cy="25" r="7.5" fill="#fff"/><path d="M9.5 46c1.4-7 6.4-10.5 12.5-10.5S34.1 39 35.5 46z" fill="#fff"/><circle cx="42" cy="25" r="7.5" fill="#fff" fill-opacity=".82"/><path d="M29.5 46c1.4-7 6.4-10.5 12.5-10.5S54.1 39 55.5 46z" fill="#fff" fill-opacity=".82"/><path d="M50 6l1.9 4.6L56.5 12.5l-4.6 1.9L50 19l-1.9-4.6L43.5 12.5l4.6-1.9z" fill="#ffd43b"/></svg>`;
+const badge=(n,t)=>`<span class="ibadge tint-${t}">${ic(n)}</span>`;
+
+/* ---------- landing ---------- */
+const collage=()=>`
+<div class="collage">
+  <div class="blob"></div><div class="blob b2"></div>
+  <span class="spark" style="left:2%;top:2%;font-size:18px">${ic('spark','fill')}</span>
+  <span class="spark" style="right:6%;top:10%;font-size:12px;color:#d9480f">${ic('spark','fill')}</span>
+  <div class="fc ev"><div style="display:flex;gap:10px;align-items:center">${badge('cake','rose')}<div><b>Asha's Birthday</b><div style="color:var(--muted)">Sat 4 Jan · 4:00 pm</div></div></div>
+    <div style="display:flex;align-items:center;justify-content:space-between"><span style="display:flex"><span class="avatar tint-peach">AK</span><span class="avatar tint-mint">RS</span><span class="avatar tint-sky">MP</span><span class="avatar tint-lavender">+9</span></span><span class="chip" style="background:var(--success-soft);color:var(--success);font-weight:600">12 going</span></div></div>
+  <div class="fc rsvp"><b>Are you coming?</b><div class="rs"><span class="y">Yes</span><span class="m">Maybe</span><span class="n2">No</span></div><div style="color:var(--muted);font-size:11.5px;display:flex;gap:6px;align-items:center">${ic('users')} 2 adults · 1 kid</div></div>
+  <div class="fc task">${badge('tasks','mint')}<div><b>Order the cake</b><div style="color:var(--muted)">Due Fri · Ravi</div></div></div>
+</div>`;
+
+const types=()=>`<div class="types">
+  <span class="chip tint-rose">${ic('cake')} Birthday</span><span class="chip tint-lavender">${ic('heart')} Wedding</span>
+  <span class="chip tint-peach">${ic('house')} Housewarming</span><span class="chip tint-sky">${ic('plane')} Trip</span>
+  <span class="chip tint-mint">${ic('party')} Party</span></div>`;
+
+const how=()=>`<section class="blk"><h2 class="bh">From idea to the big day in three steps</h2><p class="bsub">No spreadsheets, no scattered group chats.</p>
+ <div class="steps">
+  <div class="step"><span class="n">1</span><div><h3>Create the event</h3><p>Name, date, venue on the map and how many guests. Takes a minute.</p></div></div>
+  <div class="step"><span class="n">2</span><div><h3>Send one invite link</h3><p>Guests open it, reply Yes, Maybe or No, and tell you how many adults and kids.</p></div></div>
+  <div class="step"><span class="n">3</span><div><h3>Plan and celebrate together</h3><p>Share tasks, chat, files and photos, then see the day through live.</p></div></div>
+ </div></section>`;
+
+const feats=[
+ ['mail','rose','Invitations and replies','Share a link. See who is coming, who is unsure and who cannot make it, with head counts.'],
+ ['tasks','mint','Shared task board','Assign jobs, set due dates and priorities, and spot what is blocked or overdue.'],
+ ['chat','sky','Event chat','One thread per event, with @mentions, so plans stay out of ten different group chats.'],
+ ['image','lavender','Photos and memories','Everyone adds their photos to one place, ready when the event is over.'],
+ ['folder','peach','Files in one place','Menus, bookings, tickets and receipts, shared with the right people.'],
+ ['live','rose','Event-day view','A simple live screen for the day itself, so nothing slips.']
+];
+const featBlock=()=>`<section class="blk"><h2 class="bh">Everything an event needs</h2><p class="bsub">Built for family occasions and friend groups, not for conferences.</p>
+ <div class="feat">${feats.map(f=>`<div class="card">${badge(f[0],f[1])}<h3>${f[2]}</h3><p>${f[3]}</p></div>`).join('')}</div></section>`;
+
+const facts=()=>`<section class="blk"><h2 class="bh">Little things that make it easier</h2><p class="bsub">The details that usually go wrong, handled.</p>
+ <div class="facts">
+  <div class="fact"><span class="big tint-peach">${ic('clock')}</span><b>It warns you about clashes</b><span>If an event overlaps another one you are in, you will see it before you reply.</span></div>
+  <div class="fact"><span class="big tint-mint">${ic('baby')}</span><b>Adults and kids, counted</b><span>Guests say how many are coming, so catering numbers are right the first time.</span></div>
+  <div class="fact"><span class="big tint-sky">${ic('eye')}</span><b>You choose who sees the guest list</b><span>Show it to everyone, or keep it between the hosts.</span></div>
+ </div></section>`;
+
+const cta=()=>`<div class="band"><h2>Your next event starts here</h2><p>Create a free account and send your first invitation today.</p>
+ <div class="cta" style="justify-content:center"><a class="btn btn-white">Sign up</a><a class="btn btn-line-w">Log in</a></div></div>`;
+
+const foot=()=>`<footer class="foot"><div class="top"><a class="brand">${logo} Event Workspace</a><a class="btn btn-line-w btn-sm" style="margin-top:8px">Create an event ${ic('arrow')}</a></div>
+ <div class="cols2"><div><b>Product</b><a>How it works</a><a>Features</a></div><div><b>Account</b><a>Log in</a><a>Sign up</a></div><div><b>Legal</b><a>Privacy notice</a><a>Terms</a></div><div><b>Event types</b><a>Birthdays</a><a>Weddings</a></div></div>
+ <small>© 2026 Event Workspace. All rights reserved.</small></footer>`;
+
+const nav=(dark)=>`<header class="nav"><a class="brand" style="${dark?'color:#fff':''}">${logo} Event Workspace</a>
+ <span class="links" style="${dark?'color:rgba(255,255,255,.9)':''}"><a>How it works</a><a>Features</a></span>
+ <span class="acts"><a class="btn btn-ghost btn-sm" style="${dark?'color:#fff':''}">Log in</a><a class="btn ${dark?'btn-white':'btn-primary'} btn-sm">Sign up</a></span></header>`;
+
+const LAND={
+A:{note:'<b>Centred, friendly.</b> Closest to the Meetup layout you referenced: short headline, one line of explanation, a single strong button, then an illustration. Calm and clear; the least visual risk. The illustration is a stack of real product cards on soft blobs.',
+ html:()=>nav()+`<div class="heroA"><h1 class="h">Plan it together.<br><em>Celebrate it together.</em></h1>
+ <p class="sub">Invite guests, share the to-do list, chat and keep every photo in one place, for birthdays, weddings, housewarmings, trips and parties.</p>
+ <div class="cta"><a class="btn btn-primary">Create your event</a><a class="btn btn-secondary">Log in</a></div>${collage()}</div>
+ <section class="blk" style="padding-top:24px"><p class="bsub" style="margin-bottom:10px;text-align:center">Made for every kind of get-together</p><div style="display:flex;justify-content:center">${types()}</div></section>`+how()+featBlock()+facts()+cta()+foot()},
+B:{note:'<b>Split, product-led.</b> Headline on the left, the real product on the right. Shows exactly what the app does in the first screen, which builds trust faster than a stock image. On a phone it stacks. Best fit because the app has distinctive features (RSVP, tasks, chat).',
+ html:()=>nav()+`<div class="heroB"><div><span class="chip tint-rose" style="margin-bottom:14px;font-weight:600;color:var(--brand)">${ic('spark')} Events, planned together</span>
+ <h1 class="h">Every detail of your event, <em>in one place.</em></h1>
+ <p class="sub">Send one invite link, see who is coming, share the work and keep the memories. Built for the occasions that matter to your family and friends.</p>
+ <div class="cta"><a class="btn btn-primary">Create your event</a><a class="btn btn-secondary">Log in</a></div>
+ <div style="margin-top:22px">${types()}</div></div>${collage()}</div>`+how()+featBlock()+facts()+cta()+foot()},
+C:{note:'<b>Bold gradient.</b> The brand gradient fills the hero with white type. The most energetic and the most “celebration” feeling. Watch-out: white text on the orange end of the gradient is borderline for contrast, so we keep headings large and bold, and the small paragraph needs a slightly darker gradient stop.',
+ html:()=>`<div class="heroC">${nav(true)}<div class="in" style="padding:8px 20px 0"><div><h1 class="h">The easy way to plan <em>any celebration.</em></h1>
+ <p class="sub">Invitations, replies, tasks, chat, files and photos, together in one simple workspace.</p>
+ <div class="cta"><a class="btn btn-white">Create your event</a><a class="btn btn-line-w">Log in</a></div></div>${collage()}</div></div>
+ <section class="blk" style="padding-top:28px"><p class="bsub" style="margin-bottom:10px">Made for every kind of get-together</p>${types()}</section>`+how()+featBlock()+facts()+cta()+foot()}
+};
+let opt='A',dev='phone';
+function drawLand(){const f=document.getElementById('landFrame');f.className='frame '+dev;
+ document.getElementById('landBody').innerHTML='<div class="site">'+LAND[opt].html()+'</div>';
+ document.getElementById('landNote').innerHTML=LAND[opt].note;document.getElementById('landBody').scrollTop=0;}
+document.querySelectorAll('#landTabs button').forEach(b=>b.onclick=()=>{opt=b.dataset.o;document.querySelectorAll('#landTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLand()});
+document.querySelectorAll('#devTabs button').forEach(b=>b.onclick=()=>{dev=b.dataset.d;document.querySelectorAll('#devTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLand()});
+drawLand();
+
+/* ---------- loading ---------- */
+const bottom=(cls,active)=>{const items=[['home','Home'],['calendar','Events'],['plus',''],['bell','Alerts'],['user','Profile']];
+ return `<nav class="bnav ${cls}">${items.map(([n,l])=>n==='plus'?`<a><span class="plus">${ic('plus')}</span></a>`:
+ `<a class="${n===active?'on':''}">${cls==='b'?`<span class="pill">${ic(n)}</span>`:ic(n)}${l}</a>`).join('')}</nav>`};
+document.getElementById('skA').innerHTML=`
+ <div class="app-top"><a class="brand">${logo} Event Workspace</a><span class="me"><span class="sk c" style="width:28px;height:28px"></span><span class="sk pill" style="width:54px;height:14px"></span></span></div>
+ <div class="app-pad">
+  <div class="sk" style="height:26px;width:55%"></div>
+  <div style="display:flex;gap:8px"><span class="sk pill" style="width:78px;height:34px"></span><span class="sk pill" style="width:64px;height:34px"></span><span class="sk pill" style="width:56px;height:34px"></span></div>
+  <div class="sk" style="height:150px;border-radius:24px"></div>
+  <div class="sk" style="height:96px;border-radius:24px"></div>
+  <div class="sk" style="height:96px;border-radius:24px"></div>
+ </div>
+ <div class="mini-foot"><span>Privacy notice · Terms</span><span>© 2026 Event Workspace</span></div>${bottom('a','home')}`;
+
+/* ---------- empty ---------- */
+const ill=(icon,tint)=>`<svg class="ill" viewBox="0 0 150 110" aria-hidden="true">
+ <path d="M24 62c-6-24 14-46 42-50 28-4 58 6 62 32 4 24-18 52-50 54-28 2-48-16-54-36z" fill="${tint}"/>
+ <circle cx="24" cy="26" r="4" fill="#d9480f" opacity=".5"/><circle cx="132" cy="22" r="3" fill="#d6336c" opacity=".5"/><path d="M128 86l2.2 5.3 5.3 2.2-5.3 2.2-2.2 5.3-2.2-5.3-5.3-2.2 5.3-2.2z" fill="#ffd43b"/>
+ <g transform="translate(45 25) scale(2.4)" fill="none" stroke="#211b1f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icon}</g></svg>`;
+document.getElementById('emptyA').innerHTML=`<div class="app-pad" style="padding-top:18px">
+ <h2 class="pg" style="margin:0">Your events</h2>
+ <div class="filters"><span class="chip on">Going</span><span class="chip">Hosting</span><span class="chip">Past</span></div>
+ <div class="empty">${ill(P.calendar.replace(/ class="f"/g,''),'#e7ddfd')}<h3>No plans yet? Let's fix that</h3><p>Create your first event and invite your people. It only takes a minute.</p><a class="btn btn-primary">Create an event</a></div>
+ <div class="empty" style="margin-top:4px">${ill(P.image,'#d3eefc')}<h3>No memories yet</h3><p>Photos added by guests will appear here after the event.</p><a class="btn btn-secondary">Add photos</a></div>
+</div>${bottom('a','calendar')}`;
+document.getElementById('emptyB').innerHTML=`<div class="app-pad" style="padding-top:18px">
+ <h2 class="pg" style="margin:0">My open tasks</h2>
+ <div class="card"><div class="inline-empty">${badge('tasks','mint')}<div><b>Nothing assigned to you</b><span>When someone gives you a task, it shows up here.</span></div></div></div>
+ <h2 class="pg" style="margin:6px 0 0;font-size:18px">Files</h2>
+ <div class="card"><div class="inline-empty">${badge('folder','peach')}<div><b>No files yet</b><span>Upload menus, bookings or tickets.</span></div></div></div>
+ <h2 class="pg" style="margin:6px 0 0;font-size:18px">Alerts</h2>
+ <div class="card"><div class="inline-empty">${badge('bell','rose')}<div><b>You're all caught up</b><span>New replies and task updates will appear here.</span></div></div></div>
+</div>${bottom('a','home')}`;
+
+/* ---------- nav ---------- */
+document.getElementById('navA').outerHTML=bottom('a','home').replace('<nav class="bnav a"','<nav class="bnav a" style="position:relative;height:100%"');
+document.getElementById('navB').outerHTML=bottom('b','home').replace('<nav class="bnav b"','<nav class="bnav b" style="position:relative;height:100%"');
+document.getElementById('sideDemo').innerHTML=`<a class="brand" style="padding:6px 12px 12px">${logo} Event Workspace</a><a class="on">${ic('home')} Home</a><a>${ic('calendar')} Events</a><a>${ic('plus')} Create</a><a>${ic('bell')} Alerts</a><a>${ic('user')} Profile</a>`;
+const MAP=[
+ ['🏠','home','peach','Home (nav)'],['🎉','calendar','rose','Events (nav)'],['🔔','bell','sky','Alerts (nav)'],['👤','user','lavender','Profile (nav)'],
+ ['📁','folder','peach','Files tab'],['⚙️','sliders','mint','Settings tab'],['✅','checkc','mint','Event Summary tab'],['📄','file','sky','File row'],
+ ['✕','x','rose','Close photo viewer'],['⛔','ban','rose','Blocked task'],['🎂','cake','rose','Event type: birthday'],['💍','heart','lavender','Event type: wedding'],
+ ['🏠','house','peach','Event type: housewarming'],['✈️','plane','sky','Event type: trip'],['🎉','party','mint','Event type: party'],['✨','spark','lavender','Event type: other']];
+document.getElementById('iconMap').innerHTML=MAP.map(m=>`<div class="m"><span class="e">${m[0]}</span><span class="arrow">→</span>${badge(m[1],m[2])}<span>${m[3]}</span></div>`).join('');
+
+/* ---------- forms ---------- */
+const row=(n,t,l,v)=>`<div class="row">${badge(n,t)}<div><small>${l}</small><b>${v}</b></div><a>Edit</a></div>`;
+document.getElementById('formReview').innerHTML=`<div class="app-top"><a class="brand">${logo} Event Workspace</a></div><div class="app-pad" style="padding-bottom:150px">
+ <div><h2 class="pg" style="margin:0">Review your event</h2><div style="color:var(--muted);font-size:13px">Step 3 of 3</div></div>
+ <div class="steps-h"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+ <div class="card tint-rose" style="border-color:transparent;display:flex;gap:12px;align-items:center"><span class="ibadge" style="background:#fff">${ic('cake')}</span><div><b style="font-size:16px">Asha's Birthday</b><div style="font-size:12.5px;color:var(--muted)">Birthday</div></div></div>
+ <div class="card"><div class="rows">
+  ${row('calendar','peach','Starts','Sat 4 Jan 2027, 4:00 pm')}${row('clock','sky','Ends · Reply by','6:00 pm · 4 Jan')}
+  ${row('pin','mint','Venue','Celebrations restaurant, Kushalapuram')}${row('users','lavender','Guests','Adults and kids counted')}${row('eye','rose','Guest list','Shown to everyone')}</div></div>
+</div><div class="dock"><a class="btn btn-secondary">Back</a><a class="btn btn-primary" style="flex:1">Create event</a></div>${bottom('a','plus')}`;
+document.getElementById('formStep').innerHTML=`<div class="app-top"><a class="brand">${logo} Event Workspace</a></div><div class="app-pad" style="padding-bottom:150px">
+ <div><h2 class="pg" style="margin:0">When and where</h2><div style="color:var(--muted);font-size:13px">Step 2 of 3</div></div>
+ <div class="steps-h"><i class="on"></i><i class="on"></i><i></i></div>
+ <div class="card"><div class="sec"><h4>${ic('calendar')} Date and time</h4></div>
+  <div class="fld"><label>Starts</label><div class="inp"><span>Pick a date and time</span>${ic('calendar')}</div></div>
+  <div class="fld"><label>Ends <span style="font-weight:400;color:var(--muted)">(optional)</span></label><div class="inp"><span>Pick a date and time</span>${ic('calendar')}</div></div>
+  <div class="fld" style="margin:0"><label>Reply by <span style="font-weight:400;color:var(--muted)">(optional)</span></label><div class="inp"><span>Pick a date</span>${ic('calendar')}</div><small>Guests can reply until the end of this day.</small></div></div>
+ <div class="card"><div class="sec"><h4>${ic('users')} Guests</h4></div>
+  <div class="toggle-row"><div class="tx"><b>Ask for adults and kids</b><small>Guests enter how many of each are coming.</small></div><span class="sw on"></span></div>
+  <div class="toggle-row"><div class="tx"><b>Limit how many a guest can bring</b></div><span class="sw"></span></div></div>
+ <div class="card"><div class="sec"><h4>${ic('eye')} Who can see the guest list?</h4></div>
+  <div class="segc"><span class="on">Everyone</span><span>Hosts only</span></div>
+  <small style="display:block;margin-top:8px;color:var(--muted);font-size:12px">Replies and attendees are visible to all guests.</small></div>
+</div><div class="dock"><a class="btn btn-secondary">Back</a><a class="btn btn-primary" style="flex:1">Continue</a></div>${bottom('a','plus')}`;
+</script>
+</body>
+</html>

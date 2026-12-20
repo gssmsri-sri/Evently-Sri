@@ -66,7 +66,7 @@ export default function SignupPage() {
             <form onSubmit={submit} style={{ display: 'grid', gap: '1rem' }}>
               <label className="field">
                 Your name
-                <input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Asha Menon" maxLength={80} />
+                <input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Maha Lakshmi" maxLength={80} />
               </label>
               <label className="field">
                 Email
