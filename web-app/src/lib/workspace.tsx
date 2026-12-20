@@ -11,6 +11,15 @@ import { MAX_UPLOAD_BYTES, stripImage } from './media';
 import { describeAlert } from './alerts';
 import type { VenueChoice } from './venue';
 
+/** Turns a storage or database error from an upload into words a guest can act on. */
+function uploadError(message: string): string {
+  if (/row-level security|not allowed|permission/i.test(message)) {
+    return 'You can add photos and files after you reply Yes or Maybe to the invitation, and while the event is open.';
+  }
+  if (/storage is full/i.test(message)) return "This event's storage is full. Ask an admin to remove old files or raise the limit.";
+  return message;
+}
+
 /** The storage bucket for photos and files. Paths start with the event id. */
 const BUCKET = 'event-media';
 
@@ -134,6 +143,8 @@ export interface Workspace {
   commentsFor: (taskId: string) => Comment[];
   /** The signed-in user's member id in this event, if they are a member. */
   myMemberId: (eventId: string) => string | undefined;
+  /** False when the person is invited but has not replied yes or maybe (admins can always add). The database enforces this too. */
+  canContribute: (eventId: string) => boolean;
   /** Each action returns an error message, or null on success. */
   updateTask: (taskId: string, patch: { status?: TaskStatus; priority?: Priority; dueDate?: string | null; blockedReason?: string | null; hiddenFromGuests?: boolean }) => Promise<string | null>;
   setTaskAssignees: (eventId: string, taskId: string, userIds: string[]) => Promise<string | null>;
@@ -439,6 +450,13 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
     messagesFor: (eventId) => d.messages.filter((m) => m.eventId === eventId),
     commentsFor: (taskId) => d.comments.filter((c) => c.taskId === taskId),
     myMemberId: (eventId) => memberOf(eventId, me),
+    canContribute: (eventId) => {
+      const ev = d.events.find((x) => x.id === eventId);
+      const mine = ev?.members.find((m) => m.userId === me);
+      if (!ev || !mine) return false;
+      if (ev.status === 'archived' || ev.status === 'cancelled') return false;
+      return mine.role === 'admin' || mine.rsvp === 'accepted' || mine.rsvp === 'maybe';
+    },
 
     updateTask: (taskId, patch) => {
       const row: Row = {};
@@ -679,7 +697,7 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
       }
       const path = `${eventId}/${crypto.randomUUID()}.jpg`;
       const up = await sb.storage.from(BUCKET).upload(path, photo.blob, { contentType: 'image/jpeg' });
-      if (up.error) return up.error.message;
+      if (up.error) return uploadError(up.error.message);
       const ins = await sb.from('media').insert({
         event_id: eventId,
         uploader_member_id: member,
@@ -692,7 +710,7 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
       });
       if (ins.error) {
         await sb.storage.from(BUCKET).remove([path]);
-        return /storage is full/i.test(ins.error.message) ? "This event's storage is full. Ask an admin to remove old files or raise the limit." : ins.error.message;
+        return uploadError(ins.error.message);
       }
       await reload();
       return null;
@@ -706,7 +724,7 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
       const path = `${eventId}/${crypto.randomUUID()}`;
       const type = file.type || 'application/octet-stream';
       const up = await sb.storage.from(BUCKET).upload(path, file, { contentType: type });
-      if (up.error) return up.error.message;
+      if (up.error) return uploadError(up.error.message);
       const ins = await sb.from('files').insert({
         event_id: eventId,
         uploader_member_id: member,
@@ -717,7 +735,7 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
       });
       if (ins.error) {
         await sb.storage.from(BUCKET).remove([path]);
-        return ins.error.message;
+        return uploadError(ins.error.message);
       }
       await reload();
       return null;

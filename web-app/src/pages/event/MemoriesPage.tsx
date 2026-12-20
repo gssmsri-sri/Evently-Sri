@@ -5,12 +5,13 @@ import { NotFoundInline } from '../NotFoundPage';
 import { PhotoViewer } from '../../components/PhotoViewer';
 import { StorageMeter } from '../../components/StorageMeter';
 import { useUploadQueue } from '../../lib/uploads';
+import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { PhotoPicker } from '../../components/PhotoPicker';
 
 /** S12: photo grid with uploader and multi-select. Photos are stored with their location data removed. */
 export default function MemoriesPage() {
   const { id = '' } = useParams();
-  const { eventById, photos, profileById, uploadPhoto, fileUrl, myMemberId } = useWorkspace();
+  const { eventById, photos, profileById, uploadPhoto, fileUrl, myMemberId, canContribute } = useWorkspace();
   const event = eventById(id);
   const [selected, setSelected] = useState<string[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -58,7 +59,7 @@ export default function MemoriesPage() {
       <div className="section-title">
         <h2>{list.length} photos</h2>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <PhotoPicker compact busy={queue.uploading} disabled={!myMemberId(id)} onFiles={(files) => void queue.run(files)} />
+          <PhotoPicker compact busy={queue.uploading} disabled={!myMemberId(id) || !canContribute(id)} onFiles={(files) => void queue.run(files)} />
           <button
             type="button"
             className="btn btn-secondary"
@@ -71,6 +72,7 @@ export default function MemoriesPage() {
         </div>
       </div>
 
+      <ReplyPrompt eventId={id} what="add photos" />
       {event && <StorageMeter event={event} />}
       {queue.items.length > 0 && (
         <section className="card stack" aria-label="Uploads" style={{ padding: '0.75rem 1rem' }}>

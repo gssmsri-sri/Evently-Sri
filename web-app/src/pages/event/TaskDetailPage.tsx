@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { TASK_LABEL, byName, initials, isOverdue, type Priority, type Profile, type TaskStatus } from '../../lib/model';
 import { useSession } from '../../lib/session';
+import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { useWorkspace } from '../../lib/workspace';
 import { MentionInput, mentionedUserIds, type Mentionable } from '../../components/MentionInput';
 import { NotFoundInline } from '../NotFoundPage';
@@ -25,7 +26,7 @@ export default function TaskDetailPage() {
   const [busy, setBusy] = useState(false);
   if (!event || !task) return <NotFoundInline />;
   // Completed tasks are read-only for everyone except admins. Discussion stays open.
-  const locked = task.status === 'completed' && !isAdmin;
+  const locked = (task.status === 'completed' && !isAdmin) || !ws.canContribute(id);
 
   const thread = ws.commentsFor(task.id);
   const mine = task.assigneeIds.includes(user!.id);
@@ -205,6 +206,7 @@ export default function TaskDetailPage() {
 
       <section className="card stack" aria-labelledby="thread-h">
         <h2 id="thread-h">Discussion</h2>
+        <ReplyPrompt eventId={id} what="comment on this task" />
         {thread.length === 0 && <p className="muted">No comments yet.</p>}
         {thread.map((c) => (
           <div key={c.id} style={{ borderTop: '1px solid var(--line)', paddingTop: '0.5rem' }}>
@@ -213,8 +215,8 @@ export default function TaskDetailPage() {
           </div>
         ))}
         <form onSubmit={post} style={{ display: 'flex', gap: '0.5rem' }}>
-          <MentionInput ariaLabel="Add a comment" placeholder="Comment, or @name" value={body} onChange={setBody} candidates={mentionCandidates} />
-          <button type="submit" className="btn btn-primary" disabled={!body.trim() || busy}>Post</button>
+          <MentionInput ariaLabel="Add a comment" placeholder="Comment, or @name" value={body} onChange={setBody} candidates={mentionCandidates} disabled={!ws.canContribute(id)} />
+          <button type="submit" className="btn btn-primary" disabled={!body.trim() || busy || !ws.canContribute(id)}>Post</button>
         </form>
       </section>
 

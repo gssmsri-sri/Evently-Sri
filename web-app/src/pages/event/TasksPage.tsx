@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { TASK_LABEL, initials, isOverdue, type Priority, type Task, type TaskStatus } from '../../lib/model';
 import { useSession } from '../../lib/session';
+import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
 
@@ -100,6 +101,7 @@ export default function TasksPage() {
 
   return (
     <div className="stack">
+      <ReplyPrompt eventId={id} what="see and work on tasks" />
       <div className="section-title">
         <h2>Tasks</h2>
         {canAdd && (

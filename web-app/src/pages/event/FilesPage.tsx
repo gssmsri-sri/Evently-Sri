@@ -1,3 +1,4 @@
+import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { useParams } from 'react-router-dom';
 import { formatDay } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
@@ -8,7 +9,7 @@ import { useUploadQueue } from '../../lib/uploads';
 /** S13: shared files for the event, with name, size, uploader and date. Admins only. */
 export default function FilesPage() {
   const { id = '' } = useParams();
-  const { eventById, files, profileById, myRole, uploadFile, fileUrl, myMemberId } = useWorkspace();
+  const { eventById, files, profileById, myRole, uploadFile, fileUrl, myMemberId, canContribute } = useWorkspace();
   const queue = useUploadQueue((file) => uploadFile(id, file), 'file');
   const event = eventById(id);
   if (!event) return <NotFoundInline />;
@@ -42,7 +43,7 @@ export default function FilesPage() {
           <input
             type="file"
             multiple
-            disabled={queue.uploading || !myMemberId(id)}
+            disabled={queue.uploading || !myMemberId(id) || !canContribute(id)}
             className="sr-only"
             aria-label="Upload files"
             onChange={(e) => {
@@ -52,6 +53,7 @@ export default function FilesPage() {
           />
         </label>
       </div>
+      <ReplyPrompt eventId={id} what="upload files" />
 
       {event && <StorageMeter event={event} />}
       {queue.note && <p role="status" className="small muted">{queue.note}</p>}

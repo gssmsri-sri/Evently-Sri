@@ -1,3 +1,4 @@
+import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { PhotoPicker } from '../../components/PhotoPicker';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -8,7 +9,7 @@ import { NotFoundInline } from '../NotFoundPage';
 /** S18 (R2): on-the-day view. "Share moment" uploads a photo to the event's memories. */
 export default function EventDayPage() {
   const { id = '' } = useParams();
-  const { eventById, tasksFor, profileById, schedule, uploadPhoto, myMemberId } = useWorkspace();
+  const { eventById, tasksFor, profileById, schedule, uploadPhoto, myMemberId, canContribute } = useWorkspace();
   const event = eventById(id);
   const [moment, setMoment] = useState('');
   const [sharing, setSharing] = useState(false);
@@ -92,7 +93,7 @@ export default function EventDayPage() {
         <PhotoPicker
           multiple={false}
           busy={sharing}
-          disabled={!myMemberId(id)}
+          disabled={!myMemberId(id) || !canContribute(id)}
           onFiles={async (files) => {
             setSharing(true);
             setMoment('');
@@ -102,6 +103,7 @@ export default function EventDayPage() {
           }}
         />
       </div>
+      <ReplyPrompt eventId={id} what="share photos" />
       {moment && <p role="status" className="small muted">{moment}</p>}
     </div>
   );

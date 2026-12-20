@@ -4,13 +4,14 @@ import { formatWhen } from '../../lib/model';
 import { useSession } from '../../lib/session';
 import { useWorkspace } from '../../lib/workspace';
 import { MentionInput, mentionedUserIds, type Mentionable } from '../../components/MentionInput';
+import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { NotFoundInline } from '../NotFoundPage';
 
 /** S11: event chat. Messages are read from and saved to the database. Type @ to mention someone. */
 export default function ChatPage() {
   const { id = '' } = useParams();
   const { user } = useSession();
-  const { eventById, messagesFor, profileById, postMessage, myRole, canSeeAttendees } = useWorkspace();
+  const { eventById, messagesFor, profileById, postMessage, myRole, canSeeAttendees, canContribute } = useWorkspace();
   const event = eventById(id);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -66,7 +67,8 @@ export default function ChatPage() {
 
   return (
     <div className="chat">
-      {list.length === 0 && <p className="muted">No messages yet. Say hello.</p>}
+      <ReplyPrompt eventId={id} what="read and send chat messages" />
+      {list.length === 0 && canContribute(id) && <p className="muted">No messages yet. Say hello.</p>}
       <ol className="chat-thread" aria-label="Messages">
         {list.map((m) => {
           const own = m.authorId === user!.id;
@@ -95,9 +97,9 @@ export default function ChatPage() {
             value={text}
             onChange={setText}
             candidates={candidates}
-            disabled={busy}
+            disabled={busy || !canContribute(id)}
           />
-          <button type="submit" className="btn btn-primary composer-send" disabled={!text.trim() || busy}>Send</button>
+          <button type="submit" className="btn btn-primary composer-send" disabled={!text.trim() || busy || !canContribute(id)}>Send</button>
         </form>
       </div>
     </div>
