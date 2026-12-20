@@ -145,18 +145,19 @@ label.field {
 .btn-yes, .btn-maybe, .btn-no {
   background: var(--card);
   border: 2px solid var(--reply);
-  color: var(--reply);
+  color: var(--reply-text, var(--reply));
 }
 .btn-yes { --reply: #1f7a3d; --reply-soft: #e3f4e8; }
-.btn-maybe { --reply: #b45309; --reply-soft: #fff0dc; }
+.btn-maybe { --reply: #f59f00; --reply-text: #8a5a00; --reply-soft: #fff4d6; }
 .btn-no { --reply: #c92a2a; --reply-soft: #fde8e8; }
 .btn-yes:hover:not(:disabled), .btn-maybe:hover:not(:disabled), .btn-no:hover:not(:disabled) {
   background: var(--reply-soft);
 }
 .btn-yes[aria-pressed='true'], .btn-maybe[aria-pressed='true'], .btn-no[aria-pressed='true'] {
   background: var(--reply);
-  color: #fff;
+  color: var(--reply-on, #fff);
 }
+.btn-maybe[aria-pressed='true'] { --reply-on: #211b1f; }
 
 .btn-block {
   width: 100%;

@@ -79,7 +79,10 @@ export default function OverviewPage() {
         </section>
       )}
 
-      {reply && (event.status === 'active' || postponed) && (
+      {/* Admins (including the creator) host the event, so they are not asked to reply. They still see clashes. */}
+      {myRole(id) === 'admin' && (event.status === 'active' || postponed) && <ConflictNotice conflicts={conflicts} />}
+
+      {myRole(id) !== 'admin' && reply && (event.status === 'active' || postponed) && (
         <section className="card stack" aria-labelledby="reply-h">
           <h2 id="reply-h">Will you come?</h2>
           {locked ? (

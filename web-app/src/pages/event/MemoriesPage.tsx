@@ -56,9 +56,9 @@ export default function MemoriesPage() {
 
   return (
     <div className="stack">
-      <div className="section-title">
-        <h2>{list.length} photos</h2>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div className="stack" style={{ gap: '0.75rem' }}>
+        <h2>{list.length} {list.length === 1 ? 'photo' : 'photos'}</h2>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <PhotoPicker compact busy={queue.uploading} disabled={!myMemberId(id) || !canContribute(id)} onFiles={(files) => void queue.run(files)} />
           <button
             type="button"
