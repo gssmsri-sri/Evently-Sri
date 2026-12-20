@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { useSession } from '../../lib/session';
 import { MIN_PASSWORD_LENGTH, passwordProblem } from '../../lib/password';
@@ -8,6 +8,8 @@ import { MIN_PASSWORD_LENGTH, passwordProblem } from '../../lib/password';
 export default function SignupPage() {
   const { user, ready, signUp } = useSession();
   const navigate = useNavigate();
+  // Opened from an invitation: go back there after signing up.
+  const from = (useLocation().state as { from?: string } | null)?.from ?? ROUTES.home;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -19,7 +21,7 @@ export default function SignupPage() {
   const [agreed, setAgreed] = useState(false);
 
   if (!ready) return <p className="muted center-page">Loading…</p>;
-  if (user) return <Navigate to={ROUTES.home} replace />;
+  if (user) return <Navigate to={from} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,7 +43,7 @@ export default function SignupPage() {
       setCheckEmail(true);
       return;
     }
-    navigate(ROUTES.home, { replace: true });
+    navigate(from, { replace: true });
   };
 
   return (
@@ -58,7 +60,7 @@ export default function SignupPage() {
             <div className="stack" role="status">
               <h2>Check your email</h2>
               <p>We sent a confirmation link to <strong>{email.trim()}</strong>. Open it, then sign in.</p>
-              <Link to={ROUTES.login} className="btn btn-primary btn-block" style={{ textAlign: 'center' }}>Go to sign in</Link>
+              <Link to={ROUTES.login} state={{ from }} className="btn btn-primary btn-block" style={{ textAlign: 'center' }}>Go to sign in</Link>
             </div>
           ) : (
             <form onSubmit={submit} style={{ display: 'grid', gap: '1rem' }}>
@@ -99,7 +101,7 @@ export default function SignupPage() {
         </section>
 
         <p className="small muted" style={{ textAlign: 'center' }}>
-          Already have an account? <Link to={ROUTES.login}>Sign in</Link>
+          Already have an account? <Link to={ROUTES.login} state={{ from }}>Sign in</Link>
         </p>
       </div>
     </div>

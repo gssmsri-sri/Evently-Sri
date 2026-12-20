@@ -25,6 +25,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       'Account details: your name, and the email address or phone number you sign in with.',
       'Event content you add: events, tasks, chat messages, photos, files and RSVP replies.',
+      'Guest numbers, when an event asks for them: how many adults and kids (under 12) are coming with you, or how many people you are bringing. We store only the numbers, not the names or ages of the people you bring.',
       'Basic technical information needed to run the service, such as sign-in and error records. The app stores your sign-in session in your browser. We do not use advertising or tracking cookies.',
     ],
   },
@@ -39,6 +40,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: 'Who can see it',
     paragraphs: [
       'People in an event can see what the event shares with them. Organisers choose whether the guest list is visible to guests.',
+      'The organisers of an event can see the guest numbers each person gave. Other guests may see the total number of people expected.',
       'When you upload a photo, we remove location (GPS) data from it before storing it.',
     ],
   },

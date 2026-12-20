@@ -19,7 +19,7 @@ const timeRange = (c: Commitment) => {
 export function ConflictNotice({ conflicts }: { conflicts: Commitment[] }) {
   if (conflicts.length === 0) return null;
   return (
-    <div role="status" style={{ border: '1px solid #f59f00', background: '#fff9db', borderRadius: '0.5rem', padding: '0.75rem 1rem', display: 'grid', gap: '0.5rem' }}>
+    <div role="status" className="notice-amber" style={{ padding: '0.75rem 1rem', display: 'grid', gap: '0.5rem' }}>
       <strong>This overlaps with {conflicts.length === 1 ? 'another event' : `${conflicts.length} other events`}.</strong>
       <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.25rem' }}>
         {conflicts.map((c) => (

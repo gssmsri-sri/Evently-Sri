@@ -52,9 +52,8 @@ export default function OverviewPage() {
     <div className="stack">
       {postponed && (
         <section
-          className="card"
+          className="card notice-orange"
           role="status"
-          style={{ background: '#ffe8cc', border: '1px solid #f59f00', color: '#5c3a00', boxShadow: 'none' }}
         >
           <strong>This event is postponed.</strong> A new date has not been set yet. You will be told when it is.
         </section>
@@ -78,7 +77,7 @@ export default function OverviewPage() {
       </section>
 
       {needsReconfirm && !postponed && (
-        <section className="card" role="status" style={{ borderColor: '#f59f00' }}>
+        <section className="card" role="status" style={{ borderColor: 'var(--warn)' }}>
           <strong>The date changed.</strong> Please confirm your reply again below.
         </section>
       )}

@@ -43,9 +43,6 @@ function BoardCard({ t, canAdd, nameOf }: { t: Task; canAdd: boolean; nameOf: (i
   );
 }
 
-/** Very light shades of the app's pink, one per lane, so the lanes are easy to tell apart without clashing. */
-const LANE_TINT = ['#fff7f9', '#fff0f4', '#ffe9ef', '#ffe2ea'];
-
 /** S09: task list with filters. Overdue sorts first, then due date, then priority. Admins and coordinators can add tasks. */
 export default function TasksPage() {
   const { id = '' } = useParams();
@@ -156,7 +153,7 @@ export default function TasksPage() {
             <button type="submit" className="btn btn-primary" style={{ flex: '1 1 10rem' }} disabled={busy || !title.trim()}>
               {busy ? 'Saving…' : 'Save task'}
             </button>
-            <button type="button" className="btn btn-secondary" style={{ flex: '0 1 8rem' }} onClick={() => { setAdding(false); setError(''); }}>
+            <button type="button" className="btn btn-primary" style={{ flex: '1 1 10rem' }} onClick={() => { setAdding(false); setError(''); }}>
               Close
             </button>
           </div>
@@ -187,8 +184,8 @@ export default function TasksPage() {
               <section
                 key={status}
                 aria-labelledby={`col-${status}`}
-                className="stack"
-                style={{ minWidth: 0, background: LANE_TINT[i % LANE_TINT.length], borderRadius: 'var(--radius-md)', padding: '0.625rem' }}
+                className={`stack lane lane-${(i % 4) + 1}`}
+                style={{ minWidth: 0 }}
               >
                 <div className="section-title" style={{ minHeight: '2.25rem' }}>
                   <h3 id={`col-${status}`}>{TASK_LABEL[status]}</h3>

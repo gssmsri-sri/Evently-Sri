@@ -16,7 +16,7 @@ export function StorageMeter({ event }: { event: Pick<EventItem, 'storageUsedByt
       </p>
       <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} aria-label="Storage used"
         style={{ height: '0.5rem', borderRadius: '999px', background: 'var(--soft)', overflow: 'hidden' }}>
-        <div style={{ width: `${share * 100}%`, height: '100%', background: warn ? 'var(--amber, #b45309)' : 'var(--brand)' }} />
+        <div style={{ width: `${share * 100}%`, height: '100%', background: warn ? 'var(--warn)' : 'var(--brand)' }} />
       </div>
       {warn && (
         <p role="status" className="field-error">

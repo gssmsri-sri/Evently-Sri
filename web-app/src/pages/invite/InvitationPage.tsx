@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { formatWhen, TINT, type EventType } from '../../lib/model';
+import { formatDeadline, formatWhen, TINT, type EventType } from '../../lib/model';
 import { supabase } from '../../lib/supabase';
 import { useSession } from '../../lib/session';
 import { ReplyCard } from '../../components/ReplyCard';
@@ -141,7 +141,7 @@ export default function InvitationPage() {
         </section>
 
         {postponed && (
-          <section className="card stack" style={{ background: '#ffe8cc', border: '1px solid #f59f00', color: '#5c3a00', boxShadow: 'none' }}>
+          <section className="card stack notice-orange">
             <p role="status">This event has been postponed. The host will share a new date. You can still reply now.</p>
           </section>
         )}
@@ -155,12 +155,18 @@ export default function InvitationPage() {
         {!cancelled && (
           <section className="card stack" aria-labelledby="rsvp-h">
             <h2 id="rsvp-h">Will you come?</h2>
+            {invitation.rsvp_deadline && <p className="small muted">Reply by {formatDeadline(invitation.rsvp_deadline)}.</p>}
             {!user ? (
               <>
-                <p>Sign in to reply. Use the email or phone this invitation was sent to.</p>
-                <Link className="btn btn-primary" style={{ justifySelf: 'start' }} to={ROUTES.login} state={{ from: ROUTES.invitation(token) }}>
-                  Sign in to reply
-                </Link>
+                <p>You can see the details above without an account. To reply, sign in or create a free account. You will come back to this page afterwards.</p>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <Link className="btn btn-primary" style={{ flex: '1 1 10rem' }} to={ROUTES.login} state={{ from: ROUTES.invitation(token) }}>
+                    Sign in to reply
+                  </Link>
+                  <Link className="btn btn-primary" style={{ flex: '1 1 10rem' }} to={ROUTES.signup} state={{ from: ROUTES.invitation(token) }}>
+                    Create an account
+                  </Link>
+                </div>
               </>
             ) : (
               <>

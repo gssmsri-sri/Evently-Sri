@@ -214,7 +214,7 @@ export default function SettingsPage() {
         </div>
       </form>
 
-      <section className="card stack" aria-labelledby="danger-h" style={{ borderColor: 'var(--danger, #e03131)' }}>
+      <section className="card stack card-danger" aria-labelledby="danger-h">
         <h2 id="danger-h">Postpone, cancel or delete</h2>
         {event.status === 'active' && (
           <>
@@ -249,8 +249,8 @@ export default function SettingsPage() {
         </label>
         <button
           type="button"
-          className="btn btn-primary"
-          style={{ justifySelf: 'start', background: '#e03131' }}
+          className="btn btn-danger"
+          style={{ justifySelf: 'start' }}
           disabled={busy || confirmText !== event.title}
           onClick={() => void remove()}
         >

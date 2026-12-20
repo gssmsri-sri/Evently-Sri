@@ -1,6 +1,21 @@
 /* Design tokens match the prototype (prototype/src/index.css). Light theme only. */
 :root {
   --brand: #d6336c;
+  /* Status colours. One red, one green, one amber, used everywhere. */
+  --danger: #c92a2a;
+  --danger-soft: #fde8e8;
+  --success: #1f7a3d;
+  --success-soft: #e3f4e8;
+  --warn: #f59f00;
+  --warn-text: #8a5a00;
+  --warn-soft: #fff4d6;
+  --notice-bg: #ffe8cc;
+  --notice-text: #5c3a00;
+  /* Task board lanes: very light steps of the brand pink. */
+  --lane-1: #fff7f9;
+  --lane-2: #fff0f4;
+  --lane-3: #ffe9ef;
+  --lane-4: #ffe2ea;
   --brand-deep: #d9480f;
   --page: #fffafa;
   --card: #ffffff;
@@ -108,7 +123,7 @@ label.field {
 }
 
 .field-error {
-  color: #b42318;
+  color: var(--danger);
   font-size: 0.8125rem;
 }
 
@@ -147,9 +162,10 @@ label.field {
   border: 2px solid var(--reply);
   color: var(--reply-text, var(--reply));
 }
-.btn-yes { --reply: #1f7a3d; --reply-soft: #e3f4e8; }
-.btn-maybe { --reply: #f59f00; --reply-text: #8a5a00; --reply-soft: #fff4d6; }
-.btn-no { --reply: #c92a2a; --reply-soft: #fde8e8; }
+/* Yes, Maybe and No use the shared status colours. */
+.btn-yes { --reply: var(--success); --reply-soft: var(--success-soft); }
+.btn-maybe { --reply: var(--warn); --reply-text: var(--warn-text); --reply-soft: var(--warn-soft); }
+.btn-no { --reply: var(--danger); --reply-soft: var(--danger-soft); }
 .btn-yes:hover:not(:disabled), .btn-maybe:hover:not(:disabled), .btn-no:hover:not(:disabled) {
   background: var(--reply-soft);
 }
@@ -158,6 +174,31 @@ label.field {
   color: var(--reply-on, #fff);
 }
 .btn-maybe[aria-pressed='true'] { --reply-on: #211b1f; }
+
+/* Orange notice (postponed) and amber notice (clashes). */
+.notice-orange {
+  background: var(--notice-bg);
+  border: 1px solid var(--warn);
+  color: var(--notice-text);
+  box-shadow: none;
+}
+.notice-amber {
+  background: #fff9db;
+  border: 1px solid var(--warn);
+  border-radius: 0.5rem;
+}
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.card-danger { border-color: var(--danger); }
+
+/* Task board lanes. */
+.lane { border-radius: var(--radius-md); padding: 0.625rem; }
+.lane-1 { background: var(--lane-1); }
+.lane-2 { background: var(--lane-2); }
+.lane-3 { background: var(--lane-3); }
+.lane-4 { background: var(--lane-4); }
 
 .btn-block {
   width: 100%;
@@ -188,7 +229,7 @@ label.field {
 .tint-sky { background: var(--sky); }
 .tint-rose { background: var(--rose); }
 
-.chip-red { background: #fee4e2; border-color: #fee4e2; color: #b42318; }
+.chip-red { background: var(--danger-soft); border-color: var(--danger-soft); color: var(--danger); }
 .chip-green { background: #dcfae6; border-color: #dcfae6; color: #067647; }
 .chip-amber { background: #fef0c7; border-color: #fef0c7; color: #93370d; }
 

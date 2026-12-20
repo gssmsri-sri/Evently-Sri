@@ -85,7 +85,7 @@ export default function MemoriesPage() {
           </div>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {queue.items.map((it) => (
-              <li key={it.id} title={it.error ? `${it.name}: ${it.error}` : it.name} style={{ position: 'relative', width: '3.5rem', height: '3.5rem', borderRadius: '0.5rem', overflow: 'hidden', background: 'var(--soft)', outline: it.status === 'failed' ? '2px solid #e03131' : 'none' }}>
+              <li key={it.id} title={it.error ? `${it.name}: ${it.error}` : it.name} style={{ position: 'relative', width: '3.5rem', height: '3.5rem', borderRadius: '0.5rem', overflow: 'hidden', background: 'var(--soft)', outline: it.status === 'failed' ? '2px solid var(--danger)' : 'none' }}>
                 {it.preview && <img src={it.preview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: it.status === 'done' ? 1 : 0.55 }} />}
                 <span aria-label={it.status} style={{ position: 'absolute', right: 2, bottom: 2, fontSize: '0.75rem', background: '#fff', borderRadius: '999px', padding: '0 0.25rem' }}>
                   {it.status === 'done' ? '✓' : it.status === 'failed' ? '!' : it.status === 'uploading' ? '…' : ''}

@@ -195,7 +195,7 @@ export default function ProfilePage() {
         {exportNote && <p role="status" className="small">{exportNote}</p>}
       </section>
 
-      <section className="card stack" aria-labelledby="delete-h" style={{ borderColor: '#e03131' }}>
+      <section className="card stack card-danger" aria-labelledby="delete-h">
         <h2 id="delete-h">Delete account</h2>
         <p className="small muted">This deletes your sign-in and profile. Messages and photos you posted stay in their events, shown as from a guest. Events you created stay for the other guests. This cannot be undone.</p>
         <label className="field">
@@ -204,8 +204,8 @@ export default function ProfilePage() {
         </label>
         <button
           type="button"
-          className="btn btn-primary"
-          style={{ justifySelf: 'start', background: '#e03131' }}
+          className="btn btn-danger"
+          style={{ justifySelf: 'start' }}
           disabled={confirmText !== 'DELETE' || deleting}
           onClick={() => void deleteAccount()}
         >
