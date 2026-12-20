@@ -25,11 +25,13 @@ export default function TaskDetailPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   if (!event || !task) return <NotFoundInline />;
-  // Completed tasks are read-only for everyone except admins. Discussion stays open.
-  const locked = (task.status === 'completed' && !isAdmin) || !ws.canContribute(id);
-
   const thread = ws.commentsFor(task.id);
   const mine = task.assigneeIds.includes(user!.id);
+  // Organisers can change any task; other members only the tasks assigned to them (the database enforces this).
+  // Completed tasks are read-only for everyone except admins. Discussion stays open.
+  const canEdit = canManage || mine;
+  const completedLock = task.status === 'completed' && !isAdmin;
+  const locked = completedLock || !ws.canContribute(id) || !canEdit;
   // Only accepted members (and admins) can own tasks; the database rejects anyone else.
   const eventMembers = event.members
     .filter((m) => m.role === 'admin' || m.rsvp === 'accepted')
@@ -88,6 +90,14 @@ export default function TaskDetailPage() {
           <h1 style={{ fontSize: '1.375rem' }}>{task.title}</h1>
           {isOverdue(task) && <span className="chip chip-red">Overdue</span>}
         </div>
+
+        {locked && ws.canContribute(id) && (
+          <p className="card small" role="status" style={{ background: 'var(--soft)', boxShadow: 'none', margin: 0 }}>
+            {!canEdit
+              ? 'You can view this task but not change it. Only organisers and the people it is assigned to can update its status, assignees, due date or priority. You can still comment below.'
+              : 'This task is completed, so only an admin can change it. You can still comment below.'}
+          </p>
+        )}
 
         {canManage && (
           <label style={{ display: 'flex', gap: '0.625rem', alignItems: 'center', minHeight: '2.25rem' }}>

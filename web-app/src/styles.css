@@ -141,6 +141,23 @@ label.field {
   color: var(--ink);
 }
 
+/* Reply buttons: Yes green, Maybe orange, No red. Outlined until chosen, solid once chosen. */
+.btn-yes, .btn-maybe, .btn-no {
+  background: var(--card);
+  border: 2px solid var(--reply);
+  color: var(--reply);
+}
+.btn-yes { --reply: #1f7a3d; --reply-soft: #e3f4e8; }
+.btn-maybe { --reply: #b45309; --reply-soft: #fff0dc; }
+.btn-no { --reply: #c92a2a; --reply-soft: #fde8e8; }
+.btn-yes:hover:not(:disabled), .btn-maybe:hover:not(:disabled), .btn-no:hover:not(:disabled) {
+  background: var(--reply-soft);
+}
+.btn-yes[aria-pressed='true'], .btn-maybe[aria-pressed='true'], .btn-no[aria-pressed='true'] {
+  background: var(--reply);
+  color: #fff;
+}
+
 .btn-block {
   width: 100%;
 }

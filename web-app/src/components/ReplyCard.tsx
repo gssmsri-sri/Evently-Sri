@@ -8,6 +8,8 @@ const ANSWERS: { value: Answer; label: string }[] = [
   { value: 'declined', label: 'No' },
 ];
 
+const REPLY_CLASS: Record<Answer, string> = { accepted: 'btn-yes', maybe: 'btn-maybe', declined: 'btn-no' };
+
 interface Props {
   /** The person's current reply, if any. */
   current?: Answer | 'pending' | 'waitlisted' | null;
@@ -85,7 +87,7 @@ export function ReplyCard({ current, askParty, maxExtra, saved, disabled, onSubm
             key={a.value}
             type="button"
             aria-pressed={current === a.value || (a.value === 'accepted' && openYes)}
-            className={`btn ${current === a.value || (a.value === 'accepted' && openYes) ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn ${REPLY_CLASS[a.value]}`}
             disabled={busy || disabled}
             onClick={() => press(a.value)}
           >
