@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import { Icon, type IconName } from '../../components/Icon';
+import { PublicHeader } from '../../components/PublicHeader';
 
 /** Shown at "/" to people who are not signed in. */
 
@@ -58,15 +59,6 @@ const FACTS: { icon: IconName; tint: string; title: string; text: string }[] = [
   { icon: 'eye', tint: 'sky', title: 'You choose who sees the guest list', text: 'Show it to everyone, or keep it between the hosts.' },
 ];
 
-function Brand() {
-  return (
-    <Link to={ROUTES.home} className="lp-brand">
-      <img src="/logo.svg" alt="" className="brand-logo" />
-      Event Workspace
-    </Link>
-  );
-}
-
 function HeroCards() {
   return (
     <div className="lp-collage" aria-hidden="true">
@@ -105,17 +97,7 @@ function HeroCards() {
 export default function LandingPage() {
   return (
     <div className="lp">
-      <header className="lp-nav">
-        <Brand />
-        <nav className="lp-nav__links" aria-label="Page sections">
-          <a href="#how">How it works</a>
-          <a href="#features">Features</a>
-        </nav>
-        <div className="lp-nav__acts">
-          <Link to={ROUTES.login} className="btn btn-ghost lp-sm">Log in</Link>
-          <Link to={ROUTES.signup} className="btn btn-primary lp-sm">Sign up</Link>
-        </div>
-      </header>
+      <PublicHeader sections />
 
       <main>
         <section className="lp-hero" aria-labelledby="lp-title">
