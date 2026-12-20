@@ -141,7 +141,7 @@ export default function InvitationPage() {
         </section>
 
         {postponed && (
-          <section className="card stack">
+          <section className="card stack" style={{ background: '#ffe8cc', border: '1px solid #f59f00', color: '#5c3a00', boxShadow: 'none' }}>
             <p role="status">This event has been postponed. The host will share a new date. You can still reply now.</p>
           </section>
         )}

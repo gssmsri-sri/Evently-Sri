@@ -43,6 +43,9 @@ function BoardCard({ t, canAdd, nameOf }: { t: Task; canAdd: boolean; nameOf: (i
   );
 }
 
+/** Very light shades of the app's pink, one per lane, so the lanes are easy to tell apart without clashing. */
+const LANE_TINT = ['#fff7f9', '#fff0f4', '#ffe9ef', '#ffe2ea'];
+
 /** S09: task list with filters. Overdue sorts first, then due date, then priority. Admins and coordinators can add tasks. */
 export default function TasksPage() {
   const { id = '' } = useParams();
@@ -173,10 +176,15 @@ export default function TasksPage() {
       {filter === 'All' ? (
         // Swim lanes: one column per status, so the progress of the whole event reads at a glance.
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(13rem, 1fr))', gap: '0.75rem', alignItems: 'start' }}>
-          {BOARD.map((status) => {
+          {BOARD.map((status, i) => {
             const column = list.filter((t) => t.status === status);
             return (
-              <section key={status} aria-labelledby={`col-${status}`} className="stack" style={{ minWidth: 0 }}>
+              <section
+                key={status}
+                aria-labelledby={`col-${status}`}
+                className="stack"
+                style={{ minWidth: 0, background: LANE_TINT[i % LANE_TINT.length], borderRadius: 'var(--radius-md)', padding: '0.625rem' }}
+              >
                 <div className="section-title" style={{ minHeight: '2.25rem' }}>
                   <h3 id={`col-${status}`}>{TASK_LABEL[status]}</h3>
                   <span className="chip">{column.length}</span>
