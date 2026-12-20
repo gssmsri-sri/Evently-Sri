@@ -29,6 +29,8 @@ interface Invitation {
   rsvp_deadline: string | null;
   ask_party_size?: boolean;
   max_extra_guests?: number | null;
+  /** The host's first name. */
+  host_name?: string | null;
   functions: InvitationFunction[] | null;
 }
 
@@ -124,11 +126,11 @@ export default function InvitationPage() {
     <div className="center-page">
       <div className="auth-card">
         <section className={`hero ${TINT[invitation.type] ?? 'tint-rose'}`} style={{ border: '1px solid var(--line)', textAlign: 'center' }}>
-          <p className="small muted">{cancelled ? 'Cancelled' : postponed ? 'Postponed' : 'You are invited'}</p>
+          <p className="small muted">{cancelled ? 'Cancelled' : postponed ? 'Postponed' : invitation.host_name ? `${invitation.host_name} invited you` : 'You are invited'}</p>
           <h1>{invitation.title}</h1>
           {(invitation.functions ?? []).map((f) => (
             <div key={f.id} style={{ display: 'grid', gap: '0.25rem', marginTop: '0.5rem' }}>
-              {f.title && <strong>{f.title}</strong>}
+              {f.title && f.title.trim().toLowerCase() !== invitation.title.trim().toLowerCase() && <strong>{f.title}</strong>}
               <p>{formatWhen(f.starts_at)}</p>
               {(f.venue_name || f.address) && (
                 <p>
