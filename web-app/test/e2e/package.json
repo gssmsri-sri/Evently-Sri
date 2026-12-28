@@ -1,0 +1,16 @@
+{
+  "name": "evently-regression",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end regression for the Event Workspace web app, run against a local Supabase stack.",
+  "scripts": {
+    "setup": "npm install && playwright install chromium",
+    "test": "node regression.mjs",
+    "test:stop": "node regression.mjs --stop"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.0.0",
+    "playwright": "~1.62.0",
+    "supabase": "3.8.0"
+  }
+}

@@ -1,0 +1,25 @@
+Test Plan for eventtester App
+
+1. Create 20 users 
+2. user email will be like user1@eventtester.com, user2@eventtester.com (dummy email address)
+3. Create couple of events (birthday Jan 4th 2027, road trip Jan 12th 2027) for user1@eventtester.com
+4. Invite even users to birthday and odd users to road trip. 
+5. 6 users send accept for birthday party, 2 May be, 1 decline. 4 users accept for road trip and 5 decline.
+6. Start the group communication with the accepted groups. check, there is no overlapping for communications, 
+7. Assign the tasks to user4@eventtester.com (food), user16@eventtester.com (water) and user12@eventtester.com (Decocartion) for Birthday party
+8. Assign the tasks to user7@eventtester.com (food), user13@eventtester.com (accomidation) and user19@eventtester.com (Transport) for road trip.
+9. follow up on deligated tasks. 
+10. Allow accepted users to send commination. check the test case, none of these comminations and tasks are not geting assinged to declined or May Be users
+11. Group chats and individual chats should happend between accepted people only.
+12. None of the events or tasks should not overlap. Every task, chat, sharing memeories should stick to the same event only.
+13. Otherthan event admin, no one can delete the chat or shared memories.
+14. Every user should be able to view un assinged /his assinged tasks only. 
+15. Admin can reassign/change the delegaton task to another user
+ 
+16. Create couple of events (housewarming Jan 4th 2027, Goa Trip Jan 26th 2027) for user9@eventtester.com
+17. Invite all users to housewarming and 6 users to Goa trip, for this trip user1@eventtester.com is not invited.
+18. Repeat and verify the steps 6 to 15, for these events separately   
+
+  
+
+http://localhost:5173/signup

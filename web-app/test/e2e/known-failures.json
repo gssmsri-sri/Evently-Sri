@@ -1,0 +1,10 @@
+[
+  { "id": "TC-10a-maybe", "scopes": ["BD", "HW", "GOA"], "bug": "D1", "reason": "Maybe guests can read chat. Matches spec D6, conflicts with test plan step 10. Product decision needed." },
+  { "id": "TC-10b-maybe", "scopes": ["BD", "HW", "GOA"], "bug": "D1", "reason": "Maybe guests can post in chat (same as D1)." },
+  { "id": "TC-10c-maybe", "scopes": ["BD", "HW", "GOA"], "bug": "D1", "reason": "Server lets a task be assigned to a Maybe guest (same as D1)." },
+  { "id": "TC-13d", "scopes": ["BD"], "bug": "B3", "reason": "No delete control for chat messages or photos." },
+  { "id": "TC-13b", "scopes": ["BD", "RT", "HW", "GOA"], "bug": "D2", "reason": "Members can delete their own content. Matches spec section 5, conflicts with step 13. Product decision needed." },
+  { "id": "TC-14a", "scopes": ["BD", "RT", "HW", "GOA"], "bug": "D3", "reason": "Every member sees every task unless hidden. Deliberate in the code, conflicts with step 14. Product decision needed." },
+  { "id": "TC-11b", "scopes": ["all"], "bug": "M1", "reason": "One-to-one chat is not built." },
+  { "id": "TC-12e", "scopes": ["BD"], "bug": "B4", "reason": "Files screen is admin-only but the server lets members list files." }
+]
