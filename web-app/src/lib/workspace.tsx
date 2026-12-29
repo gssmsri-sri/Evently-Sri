@@ -155,7 +155,7 @@ export interface Workspace {
   remindMember: (memberId: string) => Promise<{ status?: string; error?: string }>;
   /** Admins only (enforced by the database). Shows or hides replies and the guest list from members. */
   setShowAttendees: (eventId: string, show: boolean) => Promise<string | null>;
-  createTask: (eventId: string, input: { title: string; dueDate: string | null; priority: Priority; assigneeIds: string[] }) => Promise<{ id?: string; error?: string }>;
+  createTask: (eventId: string, input: { title: string; dueDate: string | null; priority: Priority; assigneeIds: string[]; hiddenFromGuests?: boolean }) => Promise<{ id?: string; error?: string }>;
   addComment: (eventId: string, taskId: string, body: string, mentionUserIds?: string[]) => Promise<string | null>;
   postMessage: (eventId: string, body: string, mentionUserIds?: string[]) => Promise<string | null>;
   /** The signed-in user's role and RSVP in an event. */
@@ -484,6 +484,7 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
           due_date: input.dueDate,
           priority: input.priority,
           owner_member_id: owners[0] ?? null,
+          hidden_from_guests: input.hiddenFromGuests ?? false,
           created_by: me,
         })
         .select('id')

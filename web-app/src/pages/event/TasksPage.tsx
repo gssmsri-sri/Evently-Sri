@@ -58,6 +58,7 @@ export default function TasksPage() {
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<Priority>('medium');
   const [assignees, setAssignees] = useState<string[]>([]);
+  const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const event = eventById(id);
@@ -90,7 +91,7 @@ export default function TasksPage() {
     e.preventDefault();
     setBusy(true);
     setError('');
-    const r = await createTask(id, { title, dueDate: dueDate || null, priority, assigneeIds: assignees });
+    const r = await createTask(id, { title, dueDate: dueDate || null, priority, assigneeIds: assignees, hiddenFromGuests: hidden });
     setBusy(false);
     if (r.error) {
       setError(r.error);
@@ -100,6 +101,7 @@ export default function TasksPage() {
     setDueDate('');
     setPriority('medium');
     setAssignees([]);
+    setHidden(false);
     setAdding(false);
   };
 
@@ -153,6 +155,10 @@ export default function TasksPage() {
               ))}
             </div>
           </fieldset>
+          <label style={{ display: 'flex', gap: '0.625rem', alignItems: 'center', minHeight: '2.25rem' }}>
+            <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} style={{ width: '1.125rem', height: '1.125rem' }} />
+            Hide this task from guests (organisers and assignees still see it)
+          </label>
           {error && <p className="field-error" role="alert">{error}</p>}
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button type="submit" className="btn btn-primary" style={{ flex: '1 1 10rem' }} disabled={busy || !title.trim()}>
