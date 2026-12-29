@@ -9,6 +9,8 @@ import { MentionInput, mentionedUserIds, type Mentionable } from '../../componen
 import { NotFoundInline } from '../NotFoundPage';
 import { Icon } from '../../components/Icon';
 import { InlineEmpty } from '../../components/EmptyState';
+import { ClaimButton } from '../../components/ClaimButton';
+import { isOpenTask } from '../../lib/model';
 
 const STATUSES: TaskStatus[] = ['not_started', 'in_progress', 'blocked', 'completed'];
 
@@ -118,6 +120,13 @@ export default function TaskDetailPage() {
           <div role="status" className="card" style={{ background: 'var(--soft)', boxShadow: 'none' }}>
             <p className="small muted">Blocked</p>
             <p style={{ overflowWrap: 'anywhere' }}>{task.blockedReason}</p>
+          </div>
+        )}
+
+        {isOpenTask(task) && ws.canContribute(task.eventId) && (
+          <div className="card stack" style={{ background: 'var(--soft)', boxShadow: 'none' }}>
+            <p>No one has taken this task yet.</p>
+            <ClaimButton taskId={task.id} />
           </div>
         )}
 

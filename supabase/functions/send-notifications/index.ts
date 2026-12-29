@@ -30,6 +30,7 @@ function sentence(type: string, event: string): string {
     mention: `You were mentioned in ${e}`,
     task_assigned: `A task was assigned to you in ${e}`,
     task_declined: `A task was declined in ${e}`,
+    task_claimed: `Someone took a task in ${e}`,
     task_due: `A task is due soon in ${e}`,
     task_overdue: `A task is overdue in ${e}`,
     tasks_unassigned: `Some tasks in ${e} need a new owner`,

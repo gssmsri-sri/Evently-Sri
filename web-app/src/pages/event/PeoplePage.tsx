@@ -30,6 +30,7 @@ interface Row {
   userId?: string; // only for people with an account
   invitee?: boolean; // guest without an account
   named?: boolean; // invitees: whether an admin or the inviter has given a name
+  contact?: string; // invitees: email or phone, for admins only
   party?: string; // for example "2 adults, 2 kids"; shown to admins and coordinators only
 }
 
@@ -94,8 +95,8 @@ export default function PeoplePage() {
       userId: m.userId,
       party: m.rsvp === 'accepted' ? partyText(m) : '',
     })),
-    ...event.invitees.map((i) => ({ key: i.memberId, name: i.name || 'Guest', role: i.role, rsvp: i.rsvp, invitee: true, named: i.name !== '' })),
-  ]; // names only; unnamed guests show as "Guest" until an admin adds a name
+    ...event.invitees.map((i) => ({ key: i.memberId, name: i.name || 'Guest', role: i.role, rsvp: i.rsvp, invitee: true, named: i.name !== '', contact: i.contact })),
+  ]; // unnamed guests show as "Guest"; only admins also see where the invitation went
   rows.sort((a, b) => byName(a.name, b.name));
 
   const toggleShow = async () => {
@@ -181,11 +182,13 @@ export default function PeoplePage() {
                 return (
                   <li key={m.key} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', borderTop: i ? '1px solid var(--line)' : undefined, paddingTop: i ? '0.5rem' : 0 }}>
                     <span className="avatar" style={{ background: AVATAR_TINTS[i % AVATAR_TINTS.length], margin: 0 }} aria-hidden>{initials(m.name)}</span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
+                    {/* The 12rem basis keeps the text readable: on narrow screens the buttons wrap below it. */}
+                    <span style={{ flex: '1 1 12rem', minWidth: 0 }}>
                       {m.name}
                       {m.role !== 'member' && <span className="chip chip-soft" style={{ marginLeft: '0.5rem', background: 'var(--soft)' }}>{m.role}</span>}
                       {!m.userId && <span className="small muted" style={{ marginLeft: '0.5rem' }}>invited, no account yet</span>}
                       {seesParty && m.party && <span className="small muted" style={{ marginLeft: '0.5rem' }}>{m.party}</span>}
+                      {isAdmin && m.contact && <span className="small muted" style={{ display: 'block', overflowWrap: 'anywhere' }}>{m.contact}</span>}
                     </span>
                     {m.invitee && isAdmin && (
                       <InviteeName memberId={m.key} name={m.named ? m.name : ''} save={setInviteeName} />

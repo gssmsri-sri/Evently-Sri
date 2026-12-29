@@ -520,7 +520,7 @@ async function main() {
     });
   }
 
-  await check('TC-10f', 'BD', 'Declining releases helper roles, keeps completed work, and guests cannot unhide tasks', async () => {
+  await check('TC-10f', 'BD', 'Declining hands owned tasks to the admin, removes helper roles, keeps completed work, and guests cannot unhide tasks', async () => {
     const e = ev('BD'), host = api(e.host), n = 4, done = e.taskIds.Food; // u4 completed Food in TC-09a
     const [keeper, extra] = [2, 6];
     const assign = async (task, list) => {
@@ -533,21 +533,23 @@ async function main() {
     };
     const helpers = async (task) => (await rows(service.from('task_helpers').select('member_id').eq('task_id', task))).map((h) => h.member_id);
     const owner = async (task) => (await rows(service.from('tasks').select('owner_member_id').eq('id', task)))[0].owner_member_id;
-    const alerts = async () => (await rows(host.from('notifications').select('id').eq('type', 'tasks_unassigned').eq('event_id', e.id))).length;
 
     await assign(e.taskIds.open, [keeper, n]);
-    const before = await alerts();
     await reply('declined');
     const got = {
       helperRemoved: !(await helpers(e.taskIds.open)).includes(memberId('BD', n)),
       ownerKept: (await owner(e.taskIds.open)) === memberId('BD', keeper),
       completedKept: (await owner(done)) === memberId('BD', n),
-      adminAlerted: (await alerts()) > before,
       completedEditable: (await assign(done, [n, extra])) === '',
     };
     await assign(done, [n]);
     await assign(e.taskIds.open, []);
     await reply('accepted');
+    await assign(e.taskIds.open, [n]);
+    await reply('declined');
+    got.ownedGoesToAdmin = (await owner(e.taskIds.open)) === memberId('BD', e.host);
+    await reply('accepted');
+    await assign(e.taskIds.open, []);
     await api(n).from('tasks').update({ hidden_from_guests: true }).eq('id', done);
     const [t] = await rows(service.from('tasks').select('hidden_from_guests').eq('id', done));
     got.guestCannotHide = t.hidden_from_guests === false;

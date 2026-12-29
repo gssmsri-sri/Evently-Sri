@@ -5,6 +5,7 @@ const KIND: Record<string, string> = {
   rsvp_received: 'Reply received',
   rsvp_reminder: 'Reply reminder',
   task_assigned: 'Task assigned',
+  task_claimed: 'Task taken',
   task_due: 'Task due soon',
   task_overdue: 'Task overdue',
   tasks_unassigned: 'Tasks need an owner',
@@ -45,6 +46,11 @@ export function describeAlert(type: string, data: Record<string, unknown>): { ki
     }
     case 'rsvp_reminder': detail = 'Please reply to the invitation'; break;
     case 'task_assigned': detail = title; break;
+    case 'task_claimed': {
+      const who = typeof data.name === 'string' && data.name ? data.name : 'Someone';
+      detail = title ? `${who} took ${title}` : `${who} took a task`;
+      break;
+    }
     case 'task_due': detail = title ? `${title} is due soon` : 'A task is due soon'; break;
     case 'task_overdue': detail = title ? `${title} is overdue` : 'A task is overdue'; break;
     case 'tasks_unassigned': {

@@ -37,7 +37,7 @@ export interface NotificationChoices {
 }
 type NotificationGroup = 'tasks' | 'chat' | 'reminders';
 const PREF_GROUPS: Record<NotificationGroup, string[]> = {
-  tasks: ['task_assigned', 'task_due', 'task_overdue', 'tasks_unassigned'],
+  tasks: ['task_assigned', 'task_claimed', 'task_due', 'task_overdue', 'tasks_unassigned'],
   chat: ['mention'],
   reminders: ['event_reminder', 'event_starting'],
 };
@@ -45,7 +45,7 @@ const PREF_GROUPS: Record<NotificationGroup, string[]> = {
 const ALL_NOTIFICATION_TYPES = [
   'deletion_scheduled', 'event_cancelled', 'event_changed', 'event_postponed', 'event_reminder', 'event_starting',
   'invitation', 'join_request', 'mention', 'removal_request', 'report', 'rsvp_received', 'rsvp_reminder',
-  'task_assigned', 'task_declined', 'task_due', 'task_overdue', 'tasks_unassigned',
+  'task_assigned', 'task_claimed', 'task_declined', 'task_due', 'task_overdue', 'tasks_unassigned',
 ];
 
 /** A saved invitee, private to the signed-in user. */
@@ -147,6 +147,8 @@ export interface Workspace {
   /** Each action returns an error message, or null on success. */
   updateTask: (taskId: string, patch: { status?: TaskStatus; priority?: Priority; dueDate?: string | null; blockedReason?: string | null; hiddenFromGuests?: boolean }) => Promise<string | null>;
   setTaskAssignees: (eventId: string, taskId: string, userIds: string[]) => Promise<string | null>;
+  /** Take a task that no one is assigned to. */
+  claimTask: (taskId: string) => Promise<string | null>;
   /** Admins only (enforced by the database). Coordinators must have said yes. */
   setMemberRole: (eventId: string, userId: string, role: 'coordinator' | 'member') => Promise<string | null>;
   /** Admins and coordinators. Returns a status: sent, reminded_today, no_contact or already_replied. */
@@ -255,7 +257,7 @@ async function loadData(): Promise<Data> {
     sb.from('schedule_items').select('id,event_id,starts_at,title').order('starts_at'),
     sb.from('notifications').select('id,event_id,type,data,link,read_at,created_at').order('created_at', { ascending: false }),
     sb.from('contacts').select('id,contact_key,name,email,phone').order('last_used_at', { ascending: false }),
-    sb.from('invitations').select('event_id,email,phone'),
+    sb.from('invitations').select('event_id,member_id,email,phone'),
     sb.from('contact_groups').select('id,name,contact_group_members(contact_id)').order('name'),
   ]);
   for (const q of [profilesQ, eventsQ, tasksQ, helpersQ, messagesQ, commentsQ, mediaQ, filesQ, scheduleQ, notifQ, contactsQ, invitesQ, groupsQ]) fail(q.error);
@@ -265,6 +267,10 @@ async function loadData(): Promise<Data> {
   }));
   const invitedKeys = new Set<string>(
     (invitesQ.data as Row[]).map((i) => `${i.event_id}|${i.email ?? String(i.phone ?? '').replace(/\D/g, '')}`),
+  );
+  // Where each invitation went. Row-level security returns these rows to event admins only.
+  const inviteContacts = new Map<string, string>(
+    (invitesQ.data as Row[]).map((i) => [i.member_id as string, (i.email ?? i.phone ?? '') as string]),
   );
   const contactGroups: ContactGroup[] = (groupsQ.data as Row[]).map((g) => ({
     id: g.id,
@@ -334,6 +340,7 @@ async function loadData(): Promise<Data> {
         .map((m: Row) => ({
           memberId: m.id as string,
           name: (m.invited_name as string | null) ?? '',
+          contact: inviteContacts.get(m.id),
           role: (m.role === 'guest' ? 'member' : m.role) as MemberRole,
           rsvp: rsvpFor(m.id) ?? 'pending',
         })),
@@ -507,6 +514,12 @@ function buildWorkspace(d: Data, me: string, reload: () => Promise<void>): Works
     },
 
     // One database call: the first person is the owner, the rest are helpers.
+    claimTask: async (taskId) => {
+      const { error } = await sb.rpc('claim_task', { p_task: taskId });
+      await reload(); // also on failure, so a task someone else took stops showing as open
+      return error?.message ?? null;
+    },
+
     setTaskAssignees: (eventId, taskId, userIds) => {
       const members = userIds.map((u) => memberOf(eventId, u)).filter((m): m is string => !!m);
       return run(sb.rpc('set_task_assignees', { p_task: taskId, p_members: members }));

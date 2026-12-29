@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import {
   AVATAR_TINTS, TASK_LABEL, TINT, byName, daysUntil, formatWhen, initials, isOverdue,
-  memberCount, type EventItem, type Task,
-} from '../../lib/model';
+  memberCount, type EventItem, type Task, isOpenTask } from '../../lib/model';
 import { useSession } from '../../lib/session';
 import { useWorkspace } from '../../lib/workspace';
 import { EventTypeIcon } from '../../components/Icon';
 import { EmptyState, InlineEmpty } from '../../components/EmptyState';
+import { ClaimButton } from '../../components/ClaimButton';
 
 function NextEvent({ event }: { event: EventItem }) {
   const { profileById, canSeeAttendees } = useWorkspace();
@@ -143,6 +143,41 @@ function MyOpenTasks({ tasks, events, userId }: { tasks: Task[]; events: EventIt
   );
 }
 
+/** Tasks with no one assigned, across the events the signed-in person has joined. */
+function OpenTasks({ tasks, events }: { tasks: Task[]; events: EventItem[] }) {
+  const { canContribute } = useWorkspace();
+  const [all, setAll] = useState(false);
+  const open = tasks
+    .filter((t) => isOpenTask(t) && canContribute(t.eventId))
+    .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
+  if (open.length === 0) return null;
+  const titleOf = (id: string) => events.find((e) => e.id === id)?.title ?? 'Event';
+  return (
+    <section aria-labelledby="open-tasks" className="stack">
+      <div className="section-title" style={{ minHeight: '2.25rem' }}>
+        <h2 id="open-tasks">Tasks you can pick up</h2>
+        <span className="small muted">{open.length} {open.length === 1 ? 'task' : 'tasks'}</span>
+      </div>
+      <div className="card zebra" style={{ display: 'grid', padding: 0 }}>
+        {(all ? open : open.slice(0, PAGE_SIZE)).map((t) => (
+          <div key={t.id} className="task-row zebra-row">
+            <Link to={ROUTES.eventTask(t.eventId, t.id)} style={{ textDecoration: 'none', color: 'inherit', minWidth: 0 }}>
+              <strong style={{ display: 'block', overflowWrap: 'anywhere' }}>{t.title}</strong>
+              <span className="small muted">{titleOf(t.eventId)} · {t.dueDate ? `Due ${t.dueDate}` : 'No due date'}</span>
+            </Link>
+            <ClaimButton taskId={t.id} />
+          </div>
+        ))}
+      </div>
+      {open.length > PAGE_SIZE && (
+        <button type="button" className="btn btn-secondary" style={{ justifySelf: 'start', minHeight: '2.25rem' }} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show all ${open.length}`}
+        </button>
+      )}
+    </section>
+  );
+}
+
 export default function HomePage() {
   const { user } = useSession();
   const { events, tasks, notices } = useWorkspace();
@@ -174,6 +209,8 @@ export default function HomePage() {
 
         <MyOpenTasks tasks={tasks} events={events} userId={user!.id} />
       </div>
+
+      <OpenTasks tasks={tasks} events={events} />
 
       {invitations.length > 0 && (
         <section aria-labelledby="invites" className="stack">

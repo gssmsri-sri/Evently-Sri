@@ -6,7 +6,7 @@
 
 The main journey works for all four events: 20 sign-ups, creating events, inviting, replying, group chat, assigning tasks and following up. People who declined, did not reply or were not invited are kept out of chat, and events do not leak into each other.
 
-**Update, same day:** defects B1 and B2 are fixed in the repo and pass on the local stack. **They are not yet applied to the live project** (see section 3).
+**Update, same day:** defects B1 and B2 are fixed in the repo and pass on the local stack. **Both were applied to the live project on 29 December 2026** (see section 3).
 
 **It still does not fully meet the plan.** Steps 10, 11, 13 and 14 fail in part.
 
@@ -53,15 +53,9 @@ The 20 remaining failed and missing checks come from two defects, one missing fe
 
 ## 3. Defects
 
-### Applying the B1 and B2 fixes to the live project
+### B1 and B2 on the live project
 
-Two new migrations:
-
-- [20261228100000_release_declined_tasks.sql](../../supabase/migrations/20261228100000_release_declined_tasks.sql)
-- [20261228110000_grant_task_hidden_flag.sql](../../supabase/migrations/20261228110000_grant_task_hidden_flag.sql)
-
-The live migration history may not match the repo, so check it before using `supabase db push`, or run the two files in the SQL editor in that order. Run the first one once only. It also releases open tasks already held by people who have said No, and alerts those events' admins (by email too, if they chose email). No web app redeploy is needed.
-
+Applied on 29 December 2026. Live already had an admin-only rule for completed tasks that the repo's earlier migrations lack; the first fix file now keeps it. The repo and live migration histories still differ, so do not use `supabase db push` without comparing them.
 
 ### B1. A declined guest keeps their task and the admin is stuck (High, fixed)
 
@@ -75,7 +69,7 @@ The live migration history may not match the repo, so check it before using `sup
 
 **Cause:** the screen sends the current owner along with the new person ([TaskDetailPage.tsx](../src/pages/event/TaskDetailPage.tsx), `toggleAssignee`), and `set_task_assignees` rejects the whole list. Tasks are released when someone leaves or opts out, but not when they reply No (`private.after_member_departs`).
 
-**Fix:** when a reply changes to No, their open tasks (as owner or helper) are released and the admins are told. A helper is not promoted to owner. Completed tasks keep their record, and can still be edited because people already on a task may now stay on it.
+**Fix:** when a reply changes to No, the open tasks they own move to an admin (the event creator first), who is alerted, and they are removed as helper from others. Completed tasks keep their record, and can still be edited because people already on a task may now stay on it.
 
 ### B2. "Hide this task from guests" never works (Medium, fixed)
 

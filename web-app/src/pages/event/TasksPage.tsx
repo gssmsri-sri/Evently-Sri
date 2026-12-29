@@ -1,19 +1,21 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { TASK_LABEL, initials, isOverdue, type Priority, type Task, type TaskStatus } from '../../lib/model';
+import { TASK_LABEL, initials, isOpenTask, isOverdue, type Priority, type Task, type TaskStatus } from '../../lib/model';
 import { useSession } from '../../lib/session';
 import { ReplyPrompt } from '../../components/ReplyPrompt';
 import { useWorkspace } from '../../lib/workspace';
 import { NotFoundInline } from '../NotFoundPage';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
+import { ClaimButton } from '../../components/ClaimButton';
 
-type Filter = 'All' | 'Mine' | 'Overdue' | 'Blocked';
-const FILTERS: Filter[] = ['All', 'Mine', 'Overdue', 'Blocked'];
+type Filter = 'All' | 'Open' | 'Mine' | 'Overdue' | 'Blocked';
+const FILTERS: Filter[] = ['All', 'Open', 'Mine', 'Overdue', 'Blocked'];
 
 const match: Record<Filter, (t: Task, me: string) => boolean> = {
   All: () => true,
+  Open: isOpenTask,
   Mine: (t, me) => t.assigneeIds.includes(me),
   Overdue: (t) => isOverdue(t),
   Blocked: (t) => t.status === 'blocked',
@@ -49,7 +51,7 @@ function BoardCard({ t, canAdd, nameOf }: { t: Task; canAdd: boolean; nameOf: (i
 export default function TasksPage() {
   const { id = '' } = useParams();
   const { user } = useSession();
-  const { eventById, tasksFor, profileById, myRole, createTask } = useWorkspace();
+  const { eventById, tasksFor, profileById, myRole, createTask, canContribute } = useWorkspace();
   const [filter, setFilter] = useState<Filter>('All');
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
@@ -196,7 +198,10 @@ export default function TasksPage() {
                 </div>
                 {column.length === 0 && <p className="small muted">No tasks</p>}
                 {column.map((t) => (
-                  <BoardCard key={t.id} t={t} canAdd={canAdd} nameOf={(a) => profileById(a)?.displayName ?? 'Guest'} />
+                  <div key={t.id} style={{ display: 'grid', gap: '0.375rem' }}>
+                    <BoardCard t={t} canAdd={canAdd} nameOf={(a) => profileById(a)?.displayName ?? 'Guest'} />
+                    {isOpenTask(t) && canContribute(id) && <ClaimButton taskId={t.id} />}
+                  </div>
                 ))}
               </section>
             );
@@ -207,7 +212,7 @@ export default function TasksPage() {
       ) : (
         <ul className="grid-2" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
           {list.map((t) => (
-            <li key={t.id}>
+            <li key={t.id} style={{ display: 'grid', gap: '0.375rem', alignContent: 'start' }}>
               <Link to={ROUTES.eventTask(id, t.id)} className="card-link card task-row">
                 <span style={{ minWidth: 0 }}>
                   <strong style={{ display: 'block', textDecoration: t.status === 'completed' ? 'line-through' : undefined }}>{t.title}</strong>
@@ -228,6 +233,7 @@ export default function TasksPage() {
                   <span className="chip">{TASK_LABEL[t.status]}</span>
                 </span>
               </Link>
+              {isOpenTask(t) && canContribute(id) && <ClaimButton taskId={t.id} />}
             </li>
           ))}
         </ul>

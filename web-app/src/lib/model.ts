@@ -36,6 +36,8 @@ export const byName = (a: string, b: string) => a.localeCompare(b, undefined, { 
 export interface Invitee {
   memberId: string;
   name: string;
+  /** Email or phone the invitation went to. The database returns it to admins only. */
+  contact?: string;
   role: MemberRole;
   rsvp: Rsvp;
 }
@@ -171,6 +173,9 @@ export function daysUntil(iso: string) {
   const target = Date.parse(`${iso.slice(0, 10)}T00:00:00`);
   return Math.round((target - start) / 86_400_000);
 }
+
+/** No one has taken it yet, so anyone in the event group can. */
+export const isOpenTask = (t: Task) => t.assigneeIds.length === 0 && t.status !== 'completed';
 
 export const isOverdue = (t: Task) => !!t.dueDate && t.status !== 'completed' && t.dueDate < today();
 
